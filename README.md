@@ -1,6 +1,6 @@
 # Shuihua Future Institute 项目进度
 
-这里记录 Shuihua Future Institute 各项目的公开进展和里程碑。
+这里记录 Shuihua Future Institute 各项目的进度。
 
 - [watermark](watermark/)
 - [ChatHone](ChatHone/)
