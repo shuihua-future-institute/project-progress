@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在数据治理讨论前加入工程验收和可观察性，区分平台链路验证与行业模型的效果验证。">
+  <title>后训练工程进展与业务数据治理｜ChatHone 言炼</title>
+  <style>
+:root {
+  color-scheme: light;
+  --ink: #17362d;
+  --text: #354d42;
+  --muted: #536c5d;
+  --accent: #17664d;
+  --soft: #e8f1e7;
+  --line: #cad8cc;
+  --paper: #fafbf6;
+  --white: #fffefb;
+  font-family: Inter, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body { margin: 0; color: var(--text); background: var(--paper); line-height: 1.68; overflow-wrap: anywhere }
+a { color: var(--accent); text-underline-offset: .2em }
+button, select { font: inherit; color: inherit }
+button { cursor: pointer }
+button:disabled { opacity: .48; cursor: default }
+:focus-visible { outline: 3px solid #af7228; outline-offset: 3px }
+.wrap { width: min(1150px, calc(100% - 70px)); margin: 0 auto }
+h1,h2,h3,p,ol,ul,figure,dl,dd { margin: 0 }
+.mast { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 16px; border-bottom: 1px solid var(--line); font-size: .9rem }
+.mast b { color: var(--ink) }.mast a { white-space: nowrap }
+.hero { padding-block: clamp(27px,5vw,62px) 27px; border-bottom: 2px solid #678472 }
+.meta { display: flex; gap: .7em; flex-wrap: wrap; align-items: baseline; color: var(--accent); font-weight: 670; font-size: .93rem }
+.meta time { border-left: 1px solid var(--line); padding-left: .7em; color: var(--muted); font-variant-numeric: tabular-nums }
+h1 { color: var(--ink); font-size: clamp(2rem,4.3vw,3.85rem); line-height: 1.17; letter-spacing: -.045em; margin: .22em 0 .28em; text-wrap: balance }
+.hero p { max-width: 54em; font-size: clamp(1rem,1.55vw,1.2rem) }
+.layout { display: grid; grid-template-columns: minmax(170px,.32fr) minmax(0,1fr); gap: clamp(20px,4vw,54px); margin-top: 28px }
+.contents { align-self: start; position: sticky; top: 14px; max-height: calc(100dvh - 32px); overflow: auto; padding-right: 8px }
+.contents summary { font-weight: 680; color: var(--ink); cursor: pointer }
+.contents ol { padding: 0; list-style: none; margin-top: 7px }
+.contents li { padding: 3px 0; font-size: .91rem; line-height: 1.45 }
+.contents a { display: block; text-decoration: none; padding: 4px 7px; border-left: 2px solid var(--line) }
+.contents a:hover,.contents a:focus-visible { background: var(--soft); color: var(--ink) }
+.article { min-width: 0 }.chapter { padding: 0 0 22px; margin-bottom: 22px; border-bottom: 1px solid var(--line); scroll-margin-top: 14px }
+h2 { font-size: clamp(1.4rem,2.5vw,1.96rem); line-height: 1.33; letter-spacing: -.035em; margin-bottom: 9px; color: var(--ink); text-wrap: balance }
+h3 { color: var(--ink); line-height: 1.4; font-size: 1.07rem }.chapter p + p { margin-top: .58em }
+.flow { display: flex; flex-wrap: wrap; align-items: center; list-style: none; padding: 12px 14px; gap: 7px 10px; background: var(--soft); border-left: 3px solid #548269; margin-top: 12px }
+.flow li { font-weight: 600; font-size: .95rem; color: var(--ink) }.flow li + li::before { content: "→"; color: #597968; margin-right: 10px }
+.toolbar { border-block: 1px solid var(--line); background: var(--paper); padding: 8px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; margin-top: 18px }
+button,.field { border: 1px solid #a8bdae; border-radius: 6px; background: var(--white); padding: 5px 12px }
+button:hover:enabled,.field:focus-visible { background: var(--soft) }
+.mode-index { color: var(--muted); font-size: .88rem; font-variant-numeric: tabular-nums }
+.js-only,[hidden] { display: none!important } .ready .js-only:not([hidden]) { display: flex!important }
+body.stage-mode .chapter { display: none } body.stage-mode .chapter.current { display: block; min-height: 40vh } body.stage-mode .contents a[aria-current="true"] { border-color: var(--accent); background: var(--soft); font-weight: 700 }
+figure.panel,.exercise { margin: 0 0 26px; border: 1px solid var(--line); border-radius: 11px; padding: clamp(14px,2vw,22px); background: var(--white) }
+.panel figcaption,.exercise>h2 { color: var(--ink); font-weight: 700; font-size: 1.22rem; margin-bottom: 6px }
+.panel .help,.exercise>p { font-size: .93rem; color: var(--muted); margin-bottom: 9px }
+.edge-filter,.review-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 13px; margin: 11px 0 }
+.edges { list-style: none; padding: 0 }.edges li { border-top: 1px solid var(--line); padding: 9px 0; display: grid; grid-template-columns: minmax(0,1fr) 1em minmax(0,1fr) minmax(0,1.28fr); align-items: baseline; gap: 4px 10px; line-height: 1.45; font-size: .92rem }
+.edges small { color: var(--muted); font-size: .86rem }.arrow { color:#538166 }
+.map-window { width:100%; overflow:auto; border-block:1px solid var(--line); background:#f6f9f1; margin:10px 0 14px; overscroll-behavior-x:contain }
+.map-svg { display:block; max-width:100%; height:auto; margin:auto }
+.map-enlarged .map-svg { max-width:none }
+.map-line { fill:none; stroke:#47785e; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round }
+.map-path.conditional .map-line { stroke-dasharray:7 4; stroke:#86652e }
+.map-head { fill:#47785e }.map-head.conditional { fill:#86652e }
+.map-node { cursor:pointer; outline:none }.map-node rect { fill:#fffefb; stroke:#7d9b82; stroke-width:2.2 }
+.map-node text { text-anchor:middle; dominant-baseline:middle; fill:#203e2e; font-weight:650; pointer-events:none }
+.map-node.map-picked rect,.map-node:focus-visible rect { stroke:#146643; stroke-width:4; fill:#d5ead9 }
+.map-muted { opacity:.2 }.map-key { color:var(--muted); font-size:.88rem; margin-bottom:8px }.map-key b { color:var(--ink) }
+.map-panel .edge-filter { margin-top:8px }.map-window:focus-visible { outline-offset:-3px }
+@media(max-width:720px) { .map-svg { min-width:min(700px,190vw) } .map-window { max-width:100% } }
+@media print { .map-panel .map-svg,.map-panel.map-enlarged .map-svg { width:100%; max-width:100%; min-width:0 } .map-window { overflow:visible } .map-muted { opacity:1 } }
+.sample { border-top: 1px solid var(--line); padding: 15px 0 9px }.sample p { margin: 5px 0 }.sample details { background: var(--soft); padding: 6px 11px; margin: 7px 0 }.sample summary { cursor: pointer; font-size: .93rem; font-weight: 650 }.sample label { font-size: .92rem }
+.scenario-set { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px }.scenario-set button[aria-pressed="true"] { color:white; background:var(--accent) }.result { padding: 11px 14px; border-left: 3px solid #538166; background: var(--soft) }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.references { font-size: .93rem; padding: 0 0 18px }.references ul { padding-left: 1.35em }
+footer { border-top: 1px solid var(--line); margin-top: 16px; padding: 17px 0 28px; color: var(--muted); font-size: .87rem }
+.catalog { margin: 22px 0 30px }.catalog h2 { margin-top:28px }.catalog ul { list-style:none; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:26px }.catalog li { padding:13px 0; border-top:1px solid var(--line) }.catalog a { font-weight:670 }.catalog p { margin-top:4px; font-size:.9rem; color:var(--muted) }
+.catalog .catalog-group { scroll-margin-top:15px } .catalog-nav { margin:14px 0; display:flex; flex-wrap:wrap; gap:8px 18px; font-size:.94rem } .catalog .file-meta { color:var(--muted); font-size:.82rem; font-variant-numeric:tabular-nums }
+.catalog-search { display:flex; gap:8px 12px; flex-wrap:wrap; align-items:center; margin:16px 0 } .catalog-search input { font:inherit; border:1px solid #78917d; padding:6px 9px; border-radius:5px; width:min(268px,100%); color:var(--ink); background:var(--white) }
+@media (max-width:720px) {
+  .wrap { width:calc(100% - 32px) }.mast { font-size:.79rem; padding-block:12px }.layout { grid-template-columns:1fr; gap:14px; margin-top:16px }.contents { position:static; max-height:none; padding:0 }.contents details { border:1px solid var(--line); border-radius:7px; padding:7px 11px }.contents ol { max-height:27vh; overflow:auto }.hero { padding-block:24px 18px }.chapter { padding-bottom:17px; margin-bottom:17px }.toolbar { margin-top:10px }.catalog ul { grid-template-columns:1fr }.edges li { grid-template-columns:1fr 15px 1fr; gap:3px 4px }.edges small { grid-column:1/-1 }.flow { gap:6px }.flow li + li::before { margin-right:6px }
+}
+@media print {
+  @page { size:A4; margin:16mm }.wrap { width:100% }.mast a,.contents,.toolbar,.js-only,.ready .js-only:not([hidden]),.edge-filter,.review-tools { display:none!important }.layout { display:block }.hero { padding-block:12px }.chapter,body.stage-mode .chapter { display:block; min-height:0; padding-bottom:12px; margin-bottom:12px } h2,h3,summary { break-after:avoid } .sample,.flow,.edges li { break-inside:avoid } h1 { font-size:27pt } h2 { font-size:16pt }.catalog ul { display:block }
+}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="mast"><b>ChatHone 言炼｜对话式模型后训练平台</b><a href="index.html">HTML 目录</a></header>
+    <main>
+      <header class="hero"><div class="meta">公开版 · 交流与场景</div><h1>后训练工程进展与业务数据治理</h1><p>在数据治理讨论前加入工程验收和可观察性，区分平台链路验证与行业模型的效果验证。</p><div class="toolbar js-only"><button type="button" id="reading-mode" aria-pressed="false">逐章浏览</button><div class="js-only" id="page-controls" hidden><button type="button" id="chapter-before" aria-label="上一章">←</button><output id="chapter-position" class="mode-index" aria-live="polite"></output><button type="button" id="chapter-after" aria-label="下一章">→</button></div></div></header>
+      <div class="layout">
+        <nav class="contents" aria-label="章节目录"><details open><summary>本篇目录</summary><ol><li><a href="#section-1">从计算资源到业务模型</a></li><li><a href="#section-2">有了算力，还需要定义任务</a></li><li><a href="#section-3">资源平台与业务适配怎样衔接</a></li><li><a href="#section-4">一项模型服务的交付过程</a></li><li><a href="#section-5">从一句需求确定执行路线</a></li><li><a href="#section-6">需求、配置、优化与服务适配</a></li><li><a href="#section-7">训练工具与产品编排各负其责</a></li><li><a href="#section-8">在工作台表达需求、查看进度</a></li><li><a href="#section-9">从资料到上线的工程进展</a></li><li><a href="#section-10">从工作台观察交付过程</a></li><li><a href="#section-11">每个阶段都用同一把尺子</a></li><li><a href="#section-12">从资料生成三类产物</a></li><li><a href="#section-13">把一次实验接到下一轮改进</a></li><li><a href="#section-14">一份资料可能同时提供事实与示范</a></li><li><a href="#section-15">场景改变，样本和评分也要改变</a></li><li><a href="#section-16">交付后的效率与安全选项</a></li><li><a href="#section-17">数据治理为模型准备什么</a></li><li><a href="#section-18">从实际难点提出治理问题</a></li><li><a href="#section-19">回到原场景验证处理方法</a></li></ol></details></nav>
+        <div class="article"><section class="chapter" id="section-1" aria-labelledby="heading-1"><h2 id="heading-1">从计算资源到业务模型</h2><p>ChatHone 言炼面向已有计算环境的业务团队。交付目标是让模型在约定的任务上给出可检查的结果，并能在试用后继续修正。</p></section>
+<section class="chapter" id="section-2" aria-labelledby="heading-2"><h2 id="heading-2">有了算力，还需要定义任务</h2><p>计算资源承担训练和推理，基础模型提供通用理解与生成能力。要判断模型能否用于业务，还须说明它应查哪些资料、遵循哪些规则，以及谁能判断结果是否合格。</p></section>
+<section class="chapter" id="section-3" aria-labelledby="heading-3"><h2 id="heading-3">资源平台与业务适配怎样衔接</h2><p>资源平台管理可用算力并承接模型服务。ChatHone 言炼把业务目标转成数据准备、训练与评测任务。模型产物需要回到兼容的服务环境，才能供应用调用。</p></section>
+<section class="chapter" id="section-4" aria-labelledby="heading-4"><h2 id="heading-4">一项模型服务的交付过程</h2><p>先确认运行环境，再围绕目标整理资料，选择检索或训练路线。评测结果决定是否进入试用，使用中发现的错例则回到数据准备环节。</p><ol class="flow" aria-label="操作流程"><li>准备环境</li><li>整理资料</li><li>适配模型</li><li>比较效果</li><li>试用与反馈</li></ol></section>
+<section class="chapter" id="section-5" aria-labelledby="heading-5"><h2 id="heading-5">从一句需求确定执行路线</h2><p>以知识助手为例，先约定回答应引用哪些资料，以及依据不足时该怎样回应。把测试问题预先留出，再比较检索、微调或两者组合的效果、时延与投入。</p><ol class="flow" aria-label="操作流程"><li>定义目标</li><li>选择样本</li><li>匹配资源</li><li>同题比较</li><li>交付试用</li></ol></section>
+<section class="chapter" id="section-6" aria-labelledby="heading-6"><h2 id="heading-6">需求、配置、优化与服务适配</h2><p>需求规划给出输入输出和验收条件，相似任务可复用已有配置。训练和评测产生可比的模型版本，选定的产物再导出并接入服务，错例用于调整下一轮配置。</p></section>
+<section class="chapter" id="section-7" aria-labelledby="heading-7"><h2 id="heading-7">训练工具与产品编排各负其责</h2><p>成熟微调框架可承担参数更新、分布式执行与模型导出。平台负责把任务和样本交给兼容的执行环境，关联评测记录，再把选定产物接回模型服务。</p></section>
+<section class="chapter" id="section-8" aria-labelledby="heading-8"><h2 id="heading-8">在工作台表达需求、查看进度</h2><p>已有对话页支持输入目标、上传资料或从示例开始。用户可以查看计划、任务状态和结果，具体步骤是否可执行取决于接入的后端服务。</p></section>
+<section class="chapter" id="section-9" aria-labelledby="heading-9"><h2 id="heading-9">从资料到上线的工程进展</h2><p>工程验证已覆盖资料建库、带引用的问答、分阶段训练与模型服务，也尝试了图文批改。共用底座可按场景接入不同任务，训练与采样可分开运行，多个业务适配器可共用推理服务。会话信息另按权限隔离和脱敏。</p></section>
+<section class="chapter" id="section-10" aria-labelledby="heading-10"><h2 id="heading-10">从工作台观察交付过程</h2><p>训练视图展示阶段状态，资料视图可从关键词回查原文，资源视图便于核对设备负载。已有工程验收覆盖上传、建库、训练、部署到问答，具体行业模型仍需接受业务评测。</p></section>
+<section class="chapter" id="section-11" aria-labelledby="heading-11"><h2 id="heading-11">每个阶段都用同一把尺子</h2><p>先评测基础模型，再按需要尝试监督微调、蒸馏和基于奖励的优化。各阶段共用独立评测集，达标即可交付，仍有改善可继续尝试，停滞则返回检查数据与方案。</p></section>
+<section class="chapter" id="section-12" aria-labelledby="heading-12"><h2 id="heading-12">从资料生成三类产物</h2><p>清洗文档、表格和图文后，可让模型辅助识别供查询的事实和供学习的行为。事实进入带出处的索引，行为形成训练示范，独立材料另行生成测试问题与评分要点，分别复核后使用。</p></section>
+<section class="chapter" id="section-13" aria-labelledby="heading-13"><h2 id="heading-13">把一次实验接到下一轮改进</h2><p>训练平台可将数据准备、实验、评测和部署关联起来。后续可用实验记录分析失败原因，用带出处的上下文处理资料冲突，再把使用反馈送回数据侧。</p></section>
+<section class="chapter" id="section-14" aria-labelledby="heading-14"><h2 id="heading-14">一份资料可能同时提供事实与示范</h2><p>规格表和安装图需要准确检索，图上的文字和尺寸尤其值得复核。说明文案常把事实与表达揉在一起，可以分别保留依据和讲解方式。服务对话则可提供追问与解释的示范。</p></section>
+<section class="chapter" id="section-15" aria-labelledby="heading-15"><h2 id="heading-15">场景改变，样本和评分也要改变</h2><p>产品咨询关注推荐能否满足需求，安装指导关注步骤与图文是否对应，陪练关注应答是否合适，识图任务关注图像与产品能否匹配。原稿记录了咨询场景的基准评测，其余是候选用途。</p></section>
+<section class="chapter" id="section-16" aria-labelledby="heading-16"><h2 id="heading-16">交付后的效率与安全选项</h2><p>如需加速，可先定位推理瓶颈，再在相同模型和任务上比较算子或配置调整后的时延、吞吐与输出一致性。水印方案则需确认标记对象、检测方法及对业务质量的影响。</p></section>
+<section class="chapter" id="section-17" aria-labelledby="heading-17"><h2 id="heading-17">数据治理为模型准备什么</h2><p>从采集、清洗到标注与管理，既要处理表格，也要提取图片和文档里的信息。质量检查、来源追踪、术语标准和访问范围共同决定哪些材料适合检索、训练或评测。</p></section>
+<section class="chapter" id="section-18" aria-labelledby="heading-18"><h2 id="heading-18">从实际难点提出治理问题</h2><p>哪些材料应进知识库，哪些适合训练？业务目标如何改变加工方法，模型辅助处理在哪些环节需要复核，一次试验形成的做法又怎样在下一场景复用？</p></section>
+<section class="chapter" id="section-19" aria-labelledby="heading-19"><h2 id="heading-19">回到原场景验证处理方法</h2><p>将数据治理建议带回一个明确任务，用同一批独立问题检查调整后的知识与样本。经过复核的处理经验，才适合带到后续场景。</p></section><div class="extras"></div></div>
+      </div>
+    </main>
+    <footer>Shuihua Future Institute · ChatHone 言炼</footer>
+  </div>
+  <script>
+(() => {
+  'use strict';
+  const chapters = [...document.querySelectorAll('.chapter')];
+  const items = [...document.querySelectorAll('.contents a')];
+  const toggle = document.querySelector('#reading-mode');
+  const controls = document.querySelector('#page-controls');
+  const before = document.querySelector('#chapter-before');
+  const after = document.querySelector('#chapter-after');
+  const state = document.querySelector('#chapter-position');
+  let current = 0;
+  let presenting = false;
+
+  function showChapter(index, changeAddress = true) {
+    current = Math.max(0, Math.min(chapters.length - 1, index));
+    chapters.forEach((chapter, i) => chapter.classList.toggle('current', i === current));
+    items.forEach((item, i) => {
+      if (i === current) item.setAttribute('aria-current', 'true');
+      else item.removeAttribute('aria-current');
+    });
+    before.disabled = current === 0;
+    after.disabled = current === chapters.length - 1;
+    state.textContent = `${current + 1} / ${chapters.length}`;
+    if (changeAddress) history.replaceState(null, '', '#' + chapters[current].id);
+  }
+
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      presenting = !presenting;
+      document.body.classList.toggle('stage-mode', presenting);
+      toggle.setAttribute('aria-pressed', String(presenting));
+      toggle.textContent = presenting ? '连续阅读' : '逐章浏览';
+      controls.hidden = !presenting;
+      document.querySelector('.extras').hidden = presenting;
+      if (presenting) {
+        const anchor = chapters.findIndex(chapter => '#' + chapter.id === location.hash);
+        showChapter(anchor < 0 ? current : anchor, false);
+      }
+    });
+    before.addEventListener('click', () => showChapter(current - 1));
+    after.addEventListener('click', () => showChapter(current + 1));
+    items.forEach((item, i) => item.addEventListener('click', event => {
+      if (presenting) {
+        event.preventDefault();
+        showChapter(i);
+      }
+    }));
+    addEventListener('keydown', event => {
+      if (!presenting || event.altKey || event.metaKey || event.ctrlKey || event.target.closest('select,input,textarea,summary')) return;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        showChapter(current + (event.key === 'ArrowLeft' ? -1 : 1));
+      }
+    });
+  }
+
+  document.querySelectorAll('.map-panel').forEach(panel => {
+    const picker = panel.querySelector('.node-picker');
+    const count = panel.querySelector('.edge-count');
+    const edges = [...panel.querySelectorAll('.edges li')];
+    const paths = [...panel.querySelectorAll('.map-path')];
+    const nodes = [...panel.querySelectorAll('.map-node')];
+    const zoom = panel.querySelector('.map-zoom');
+    function selectNode(value) {
+      picker.value = value;
+      const connected = new Set();
+      edges.forEach((edge, i) => {
+        const { from, to } = edge.dataset;
+        const visible = !value || from === value || to === value;
+        edge.hidden = !visible;
+        paths[i].classList.toggle('map-muted', !visible);
+        if (visible) { connected.add(from); connected.add(to); }
+      });
+      nodes.forEach(node => {
+        node.classList.toggle('map-muted', Boolean(value) && !connected.has(node.dataset.node));
+        node.classList.toggle('map-picked', node.dataset.node === value);
+        node.setAttribute('aria-pressed', String(node.dataset.node === value));
+      });
+      count.textContent = `显示 ${edges.filter(edge => !edge.hidden).length} 条关系`;
+    }
+    picker.addEventListener('change', () => selectNode(picker.value));
+    nodes.forEach(node => {
+      const choose = () => selectNode(picker.value === node.dataset.node ? '' : node.dataset.node);
+      node.addEventListener('click', choose);
+      node.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(); }
+      });
+    });
+    zoom.addEventListener('click', () => {
+      const enlarged = panel.classList.toggle('map-enlarged');
+      zoom.setAttribute('aria-pressed', String(enlarged));
+      zoom.textContent = enlarged ? '适应宽度' : '原图尺寸';
+    });
+  });
+
+  const reviews = [...document.querySelectorAll('.sample[data-title]')];
+  if (reviews.length) {
+    const filter = document.querySelector('#review-filter');
+    const count = document.querySelector('#review-count');
+    const update = () => {
+      reviews.forEach(item => { item.hidden = Boolean(filter?.value) && item.querySelector('select').value !== filter.value; });
+      count.textContent = `已审核 ${reviews.filter(item => item.querySelector('select').selectedIndex > 0).length} / ${reviews.length} 项`;
+    };
+    filter?.addEventListener('change', update);
+    reviews.forEach(item => item.querySelector('select').addEventListener('change', update));
+    document.querySelector('#review-reset')?.addEventListener('click', () => {
+      if (filter) filter.selectedIndex = 0;
+      reviews.forEach(item => { item.querySelector('select').selectedIndex = 0; });
+      update();
+    });
+    document.querySelector('#review-download')?.addEventListener('click', () => {
+      const rows = reviews.map(item => [item.dataset.title, item.querySelector('select').selectedOptions[0].textContent].join(','));
+      const url = URL.createObjectURL(new Blob(['\uFEFF样例,审核状态\r\n', rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'sample-review.csv';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    update();
+  }
+
+  const scenarios = [...document.querySelectorAll('.scenario-set button')];
+  const cards = [...document.querySelectorAll('.scenario-card')];
+  scenarios.forEach(button => button.addEventListener('click', () => {
+    scenarios.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    cards.forEach(card => { card.hidden = card.id !== button.getAttribute('aria-controls'); });
+  }));
+  if (scenarios.length) scenarios[0].click();
+  const search = document.querySelector('#archive-search');
+  if (search) {
+    const groups = [...document.querySelectorAll('.catalog-group')];
+    const count = document.querySelector('#archive-count');
+    const empty = document.querySelector('#archive-empty');
+    function updateCatalog() {
+      const words = search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      let total = 0;
+      groups.forEach(group => {
+        const label = group.querySelector('h2').textContent;
+        let visible = 0;
+        group.querySelectorAll('li').forEach(row => {
+          const text = (label + ' ' + row.textContent).toLocaleLowerCase();
+          row.hidden = !words.every(word => text.includes(word));
+          if (!row.hidden) visible++;
+        });
+        group.hidden = visible === 0;
+        total += visible;
+      });
+      count.textContent = `显示 ${total} 篇`;
+      empty.hidden = total > 0;
+    }
+    search.addEventListener('input', updateCatalog);
+    document.querySelector('#archive-clear').addEventListener('click', () => {
+      search.value = '';
+      updateCatalog();
+      search.focus();
+    });
+    updateCatalog();
+  }
+  document.body.classList.add('ready');
+})();
+</script>
+</body>
+</html>
