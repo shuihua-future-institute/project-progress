@@ -1,0 +1,1762 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>watermark — 大模型无感水印与精准溯源平台</title>
+<style>
+/* =====================================================================
+   watermark Showcase · Clean Editorial + Swiss Developer Grid
+   ===================================================================== */
+:root {
+  --bg: #fbfbfb;
+  --surface: #ffffff;
+  --surface-weak: #f4f5f7;
+  --border: #e2e4e9;
+  --border-strong: #c8ccd4;
+  --ink: #121317;
+  --ink-body: #45474d;
+  --ink-muted: #6e717a;
+  --ink-faint: #989ca6;
+  --accent: #3279f9;
+  --accent-soft: rgba(50, 121, 249, 0.08);
+  --cta-bg: #121317;
+  --cta-ink: #ffffff;
+  --cta-hover: #2a2c32;
+  --stage-bg: #0c0d10;
+  --stage-surface: #14161b;
+  --stage-border: #252830;
+  --stage-ink: #f4f5f8;
+  --stage-muted: #9aa0ad;
+  --ok-text: #16794f;
+  --warn-text: #9c5b00;
+  --err-text: #be263c;
+  --sans: "Inter", "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, ui-monospace, monospace;
+  --rail-w: 212px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-theme="dark"] {
+  --bg: #0c0c0c;
+  --surface: #141518;
+  --surface-weak: #191a1f;
+  --border: #262830;
+  --border-strong: #3c3f4a;
+  --ink: #fafafa;
+  --ink-body: #b8bcc6;
+  --ink-muted: #848894;
+  --ink-faint: #595d68;
+  --accent: #5c94ff;
+  --accent-soft: rgba(92, 148, 255, 0.14);
+  --cta-bg: #fafafa;
+  --cta-ink: #0c0c0c;
+  --cta-hover: #dcdde2;
+  --stage-bg: #07080a;
+  --stage-surface: #101216;
+  --stage-border: #24262e;
+  --ok-text: #56c292;
+  --warn-text: #e0a952;
+  --err-text: #f06d7d;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; overflow-x: clip; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+h1, h2, h3, p, dl, dd, pre { margin: 0; }
+code, pre, .mono { font-family: var(--mono); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+#scrollBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 0%;
+  background: var(--accent);
+  z-index: 100;
+  transition: width 0.08s linear;
+}
+
+/* ---------- Mobile / Tablet Sticky Topbar ---------- */
+.topbar {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  height: 56px;
+  padding: 0 20px;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.topbar-nav {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.topbar-nav::-webkit-scrollbar { display: none; }
+.topbar-nav a.active { color: var(--ink); font-weight: 600; }
+
+/* ---------- Shell & Persistent Left Rail ---------- */
+.shell { display: flex; min-height: 100vh; }
+
+.rail {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: var(--rail-w);
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  padding: 24px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--bg);
+  z-index: 40;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+}
+.brand-sq {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--ink);
+  display: grid;
+  place-items: center;
+}
+.brand-sq::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: var(--ink);
+  display: block;
+}
+
+.rail-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 32px;
+}
+.rail-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  border-radius: 3px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.rail-link:hover { color: var(--ink); background: var(--surface-weak); }
+.rail-link .idx { color: var(--ink-faint); font-size: 11.5px; }
+.rail-link.active { color: var(--ink); font-weight: 600; background: var(--surface-weak); }
+.rail-link.active .idx { color: var(--accent); }
+
+.rail-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.live-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+.status-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+.status-bars i { width: 2px; background: var(--ok-text); display: block; }
+.status-bars i:nth-child(1) { height: 5px; }
+.status-bars i:nth-child(2) { height: 9px; }
+.status-bars i:nth-child(3) { height: 7px; }
+.status-bars i:nth-child(4) { height: 11px; }
+
+.theme-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.theme-switch button {
+  padding: 5px 8px;
+  color: var(--ink-muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.theme-switch button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+/* ---------- Main Container & Sections ---------- */
+.main { flex: 1; min-width: 0; }
+.wrap { max-width: 1140px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+.section { padding: clamp(56px, 6.5vw, 84px) 0; border-top: 1px solid var(--border); }
+.section.first { border-top: 0; padding-top: 26px; }
+
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.55s var(--ease), transform 0.55s var(--ease);
+}
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* ---------- Buttons & Pills ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  font-size: 13.5px;
+  font-weight: 500;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+.btn-primary { background: var(--cta-bg); color: var(--cta-ink); }
+.btn-primary:hover { background: var(--cta-hover); }
+.btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+.btn-secondary:hover { background: var(--surface-weak); }
+
+.announce {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12.5px;
+  color: var(--ink-body);
+  margin-bottom: 24px;
+}
+.announce .tag {
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.announce code { font-size: 11.5px; color: var(--accent); }
+
+/* ---------- [01] Hero ---------- */
+.hero-box {
+  position: relative;
+  padding: 8px 0 36px;
+  overflow: hidden;
+}
+#heroCanvas {
+  position: absolute;
+  top: -10px;
+  right: -20px;
+  width: min(540px, 54%);
+  height: 360px;
+  pointer-events: none;
+}
+.hero-content { position: relative; z-index: 2; max-width: 680px; }
+.hero-h1 {
+  font-size: clamp(2.5rem, 4.6vw, 3.8rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+.hero-lead {
+  margin-top: 18px;
+  font-size: clamp(1rem, 1.35vw, 1.12rem);
+  line-height: 1.65;
+  color: var(--ink-body);
+  max-width: 580px;
+}
+.hero-actions {
+  margin-top: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.copy-endpoint {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-body);
+}
+.copy-endpoint:hover { border-color: var(--border-strong); background: var(--surface-weak); }
+.copy-badge { color: var(--accent); font-weight: 600; }
+
+/* 4-Card Strip */
+.surface-grid {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.surface-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: border-color 0.16s ease, transform 0.2s var(--ease);
+}
+.surface-card:hover { border-color: var(--ink); transform: translateY(-2px); }
+.surface-media {
+  height: 136px;
+  background: var(--stage-bg);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-family: var(--mono);
+  color: var(--stage-ink);
+}
+.surface-media .sm-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--stage-muted);
+}
+.surface-media .sm-code {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #e4e7ee;
+  white-space: pre-wrap;
+}
+.surface-media .hl { color: #79a8ff; }
+.surface-media .ok { color: #67d4a4; }
+.surface-meta {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+.surface-meta h3 { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+.surface-meta p { font-size: 13px; color: var(--ink-muted); line-height: 1.5; }
+.surface-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--accent);
+}
+
+/* 4 Headline KPI Strip */
+.kpi-strip {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.kpi-cell {
+  padding: 20px 18px 20px 0;
+  border-right: 1px solid var(--border);
+}
+.kpi-cell:not(:first-child) { padding-left: 22px; }
+.kpi-cell:last-child { border-right: 0; }
+.kpi-val {
+  font-family: var(--mono);
+  font-size: clamp(1.65rem, 2.5vw, 2.2rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-lbl { margin-top: 6px; font-size: 13px; color: var(--ink-muted); }
+
+/* ---------- Swiss Section Grid ---------- */
+.sec-grid {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 52px);
+  align-items: start;
+}
+.sec-label { position: sticky; top: 76px; }
+.sec-idx {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: block;
+  margin-bottom: 8px;
+}
+.sec-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.sec-sub {
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  line-height: 1.55;
+}
+
+/* ---------- [02] & [03] 50/50 Showcases ---------- */
+.split-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: clamp(24px, 4vw, 44px);
+  align-items: center;
+}
+.split-showcase.reverse {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+}
+.showcase-copy .kicker {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  margin-bottom: 10px;
+  display: inline-block;
+}
+.showcase-copy h2 {
+  font-size: clamp(1.5rem, 2.3vw, 2rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.22;
+}
+.showcase-copy p {
+  margin-top: 14px;
+  color: var(--ink-body);
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+.spec-list { margin-top: 20px; border-top: 1px solid var(--border); }
+.spec-row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+}
+.spec-row dt { color: var(--ink-muted); }
+.spec-row dd { color: var(--ink); font-weight: 500; }
+
+/* Fixed Dark Interactive Stage */
+.dark-stage {
+  background: var(--stage-bg);
+  color: var(--stage-ink);
+  border: 1px solid var(--stage-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.stage-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--stage-surface);
+  border-bottom: 1px solid var(--stage-border);
+}
+.stage-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.stage-tab {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 3px;
+  color: var(--stage-muted);
+}
+.stage-tab:hover { color: var(--stage-ink); }
+.stage-tab.active { background: #232630; color: #ffffff; }
+.stage-action {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 4px 10px;
+  border: 1px solid #353945;
+  border-radius: 3px;
+  color: #e4e7ee;
+  white-space: nowrap;
+}
+.stage-action:hover { background: #232630; }
+
+.stage-body {
+  padding: 18px 20px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.65;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.code-pre { white-space: pre; overflow-x: auto; color: #d6dce8; margin: 0; }
+.tok-k { color: #8cb4ff; }
+.tok-s { color: #9ce0b8; }
+.tok-c { color: #6e7688; }
+.tok-n { color: #e8c37a; }
+
+.sse-stream {
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.75;
+  color: #e6eaf2;
+  background: #111318;
+  border: 1px solid #222630;
+  border-radius: 4px;
+  padding: 14px 16px;
+  min-height: 128px;
+}
+.wm-mark {
+  border-bottom: 1.5px solid #5c94ff;
+  background: rgba(92, 148, 255, 0.14);
+  padding: 0 2px;
+  border-radius: 2px;
+}
+.sse-meta {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--stage-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--stage-muted);
+}
+.sse-meta b { color: #ffffff; font-weight: 600; }
+
+/* Fidelity Comparison Panels */
+.comp-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.comp-card {
+  padding: 12px 14px;
+  border: 1px solid #252832;
+  background: #12141a;
+  border-radius: 4px;
+}
+.comp-card.bad { border-left: 3px solid #d95363; }
+.comp-card.good { border-left: 3px solid #5c94ff; }
+.comp-hdr {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--stage-muted);
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.hl-err { background: rgba(217, 83, 99, 0.22); color: #ffb3bc; padding: 1px 4px; border-radius: 2px; }
+.hl-ok { background: rgba(92, 148, 255, 0.22); color: #bfd6ff; padding: 1px 4px; border-radius: 2px; }
+
+/* ---------- [04] Risk Simulator ---------- */
+.detect-lead {
+  font-size: 15px;
+  color: var(--ink-body);
+  margin-bottom: 18px;
+}
+.risk-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.risk-btn {
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 4px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.risk-btn:hover { border-color: var(--border-strong); background: var(--surface-weak); }
+.risk-btn.active { border-color: var(--ink); background: var(--surface-weak); }
+.risk-btn .r-code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink-muted);
+}
+.risk-btn .r-name { margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.r-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.r-low { background: var(--ok-text); }
+.r-med { background: var(--warn-text); }
+.r-high { background: var(--err-text); }
+.r-und { background: var(--ink-muted); }
+
+.seg-bar {
+  display: flex;
+  height: 30px;
+  border: 1px solid var(--stage-border);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #12141a;
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.seg-slice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  padding: 0 10px;
+}
+.seg-hit { background: rgba(92, 148, 255, 0.28); color: #dce8ff; border-right: 1px solid #2a3448; }
+.seg-miss { background: #191c23; color: #9aa1b0; }
+
+/* ---------- [05] & [06] Tables, Filter & Bars ---------- */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.seg-tabs {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.seg-tabs button {
+  padding: 6px 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+  border-right: 1px solid var(--border);
+}
+.seg-tabs button:last-child { border-right: 0; }
+.seg-tabs button.active { background: var(--ink); color: var(--bg); font-weight: 600; }
+
+.data-table-wrap { border: 1px solid var(--border); background: var(--surface); overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+.data-table th {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  background: var(--surface-weak);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-body);
+  white-space: nowrap;
+}
+.data-table tr:last-child td { border-bottom: 0; }
+.data-table tr.row-hl td {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+}
+.data-table td.strong { color: var(--ink); font-weight: 600; }
+.data-table td.mono { font-family: var(--mono); font-size: 13px; }
+.data-table td.col-hl, .data-table th.col-hl {
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.bench-pair {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.bench-card {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 20px 22px;
+}
+.bench-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.bench-card .sub { font-size: 12.5px; color: var(--ink-muted); margin-bottom: 16px; }
+.bar-item { margin-bottom: 14px; }
+.bar-item:last-child { margin-bottom: 0; }
+.bar-top { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 6px; gap: 10px; }
+.bar-top .lbl { color: var(--ink-body); }
+.bar-top .val { font-family: var(--mono); font-weight: 600; color: var(--ink); white-space: nowrap; }
+.bar-track { height: 7px; background: var(--surface-weak); border-radius: 2px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--ink-muted); }
+.bar-fill.primary { background: var(--accent); }
+
+/* ---------- [06] Concurrency Chart & 3-Step Pipeline ---------- */
+.chart-box {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 20px 22px 16px;
+  margin-bottom: 20px;
+}
+.chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.chart-head h3 { font-size: 15.5px; font-weight: 600; }
+.chart-head p { font-size: 12.5px; color: var(--ink-muted); margin-top: 2px; }
+.chart-readout {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-weak);
+  border-radius: 3px;
+}
+
+.pipe-strip {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.pipe-step {
+  padding: 18px 20px;
+  border-right: 1px solid var(--border);
+}
+.pipe-step:last-child { border-right: 0; }
+.pipe-kicker {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+  display: block;
+  margin-bottom: 6px;
+}
+.pipe-step h3 { font-size: 14.5px; font-weight: 600; margin-bottom: 6px; }
+.pipe-step p { font-size: 13px; color: var(--ink-muted); line-height: 1.55; }
+
+/* Closing Dot-Matrix Dark Banner */
+.closing-banner {
+  margin-top: 32px;
+  background: #0c0d10;
+  color: #fafafa;
+  border: 1px solid #24262e;
+  padding: clamp(30px, 4.5vw, 48px);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.closing-inner { max-width: 640px; }
+.closing-banner .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; color: #8c93a3; }
+.closing-banner h2 {
+  margin-top: 10px;
+  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: #ffffff;
+}
+.closing-banner p { margin-top: 12px; font-size: 14px; color: #a6adbc; line-height: 1.6; }
+.closing-cmd { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.closing-snippet {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: #14161c;
+  border: 1px solid #2c303c;
+  padding: 10px 14px;
+  color: #e4e8f0;
+  border-radius: 3px;
+}
+
+.site-footer { padding: 40px 0 34px; border-top: 1px solid var(--border); }
+.footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-bottom: 24px;
+}
+.wordmark-svg { width: 100%; height: auto; display: block; color: var(--border-strong); }
+
+@media (max-width: 1080px) {
+  .rail { display: none; }
+  .topbar { display: flex; }
+  .sec-grid { grid-template-columns: 1fr; gap: 20px; }
+  .sec-label { position: static; }
+  .surface-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-cell:nth-child(2) { border-right: 0; }
+  .kpi-cell:nth-child(3) { padding-left: 0; border-top: 1px solid var(--border); }
+  .kpi-cell:nth-child(4) { border-top: 1px solid var(--border); }
+  .split-showcase, .split-showcase.reverse { grid-template-columns: 1fr; }
+  .pipe-strip { grid-template-columns: 1fr; }
+  .pipe-step { border-right: 0; border-bottom: 1px solid var(--border); }
+  .pipe-step:last-child { border-bottom: 0; }
+}
+
+@media (max-width: 720px) {
+  .surface-grid, .risk-grid, .bench-pair, .kpi-strip { grid-template-columns: 1fr; }
+  .kpi-cell { border-right: 0; padding-left: 0 !important; border-top: 1px solid var(--border); }
+  .kpi-cell:first-child { border-top: 0; }
+  #heroCanvas { opacity: 0.35; width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div id="scrollBar" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a href="#overview" class="brand-mark"><span class="brand-sq"></span>watermark</a>
+  <nav class="topbar-nav" aria-label="章节导航">
+    <a href="#overview" class="active">[01] 概览</a>
+    <a href="#inline">[02] 生成时</a>
+    <a href="#rewrite">[03] 改写</a>
+    <a href="#detect">[04] 溯源</a>
+    <a href="#benchmarks">[05] 指标</a>
+    <a href="#capacity">[06] 容量与接入</a>
+  </nav>
+  <button type="button" class="btn btn-secondary" style="padding:5px 10px;font-family:var(--mono);font-size:11.5px;" id="mobileThemeBtn">Theme</button>
+</header>
+
+<div class="shell">
+  <aside class="rail" aria-label="页面导航栏">
+    <div>
+      <a href="#overview" class="brand-mark">
+        <span class="brand-sq"></span>
+        <span>watermark</span>
+      </a>
+      <nav class="rail-nav" id="railNav">
+        <a href="#overview" class="rail-link active" data-sec="overview"><span class="idx">[01]</span><span>概览</span></a>
+        <a href="#inline" class="rail-link" data-sec="inline"><span class="idx">[02]</span><span>生成时加印</span></a>
+        <a href="#rewrite" class="rail-link" data-sec="rewrite"><span class="idx">[03]</span><span>保真改写</span></a>
+        <a href="#detect" class="rail-link" data-sec="detect"><span class="idx">[04]</span><span>溯源与风控</span></a>
+        <a href="#benchmarks" class="rail-link" data-sec="benchmarks"><span class="idx">[05]</span><span>核心指标</span></a>
+        <a href="#capacity" class="rail-link" data-sec="capacity"><span class="idx">[06]</span><span>并发容量与接入</span></a>
+      </nav>
+    </div>
+
+    <div class="rail-foot">
+      <div class="live-status">
+        <span class="status-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>Live · Qwen3.8-27B</span>
+      </div>
+      <div class="theme-switch" role="group" aria-label="主题切换">
+        <button type="button" id="btnLight" aria-pressed="true">Light</button>
+        <button type="button" id="btnDark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="wrap">
+
+      <!-- ===============================================================
+           [01] HERO OVERVIEW
+           =============================================================== -->
+      <section class="section first" id="overview">
+        <div class="hero-box">
+          <canvas id="heroCanvas" aria-hidden="true"></canvas>
+          <div class="hero-content">
+            <div class="announce">
+              <span class="tag">LIVE</span>
+              <span>公网接口 <code>/watermark</code> 已上线 · 主力模型 <code>Qwen3.8-27B</code></span>
+            </div>
+            <h1 class="hero-h1">无感加印，<br>精准溯源。</h1>
+            <p class="hero-lead">
+              一套兼顾“模型对话实时加印”与“存量文档发前补印”的企业级文本水印服务，支持字符级混编定位与百万字长文万钥快速回查。
+            </p>
+            <div class="hero-actions">
+              <a href="#inline" class="btn btn-primary">查看三大核心功能 ↓</a>
+              <a href="#benchmarks" class="btn btn-secondary">直接看性能指标</a>
+              <button type="button" class="copy-endpoint" id="copyBaseBtn" title="点击复制接入地址">
+                <span>https://125.67.215.91:19040/watermark/v1</span>
+                <span class="copy-badge" id="copyStatus">Copy</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface-grid">
+          <a href="#inline" class="surface-card reveal">
+            <div class="surface-media">
+              <div class="sm-top"><span>01 / OPENAI 兼容</span><span class="ok">SSE</span></div>
+              <pre class="sm-code"><span class="hl">POST</span> /v1/chat/completions
+model: "Qwen3.8-27B"
+stream: true</pre>
+              <div class="sm-top"><span>零改造接入</span><span>&lt;3.1% 损耗</span></div>
+            </div>
+            <div class="surface-meta">
+              <h3>生成时加印</h3>
+              <p>标准 OpenAI SDK 替换一行地址即可在生成回复时同步写入水印。</p>
+              <div class="surface-foot"><span>溯源命中 98.4%</span><span>→</span></div>
+            </div>
+          </a>
+
+          <a href="#rewrite" class="surface-card reveal">
+            <div class="surface-media">
+              <div class="sm-top"><span>02 / 保真补印</span><span class="ok">12 路择优</span></div>
+              <pre class="sm-code"><span class="hl">POST</span> /v1/embed
+file / text + prompt
+→ 数值日期零篡改</pre>
+              <div class="sm-top"><span>适配外部模型</span><span>9 种格式</span></div>
+            </div>
+            <div class="surface-meta">
+              <h3>保真改写</h3>
+              <p>外部闭源模型或 Word / PDF 文档外发前统一改写，锁死核心事实数字。</p>
+              <div class="surface-foot"><span>盲测命中 90.5%</span><span>→</span></div>
+            </div>
+          </a>
+
+          <a href="#detect" class="surface-card reveal">
+            <div class="surface-media">
+              <div class="sm-top"><span>03 / 溯源与风控</span><span class="ok">并行判定</span></div>
+              <pre class="sm-code"><span class="hl">POST</span> /v1/detect
+risk_level: "medium"
+[0..540] ✓  [540..1120] ✕</pre>
+              <div class="sm-top"><span>AI + 水印双查</span><span>0.41 s</span></div>
+            </div>
+            <div class="surface-meta">
+              <h3>溯源与风控</h3>
+              <p>自动标出文本中被拼接删改的起止位置，区分合规产出与外部 AI。</p>
+              <div class="surface-foot"><span>四档风险评级</span><span>→</span></div>
+            </div>
+          </a>
+
+          <a href="#capacity" class="surface-card reveal">
+            <div class="surface-media">
+              <div class="sm-top"><span>04 / 来源库管理</span><span class="ok">12 ROUTES</span></div>
+              <pre class="sm-code"><span class="hl">POST</span> /v1/admin/documents
+<span class="hl">POST</span> /v1/admin/subjects
+→ 绑定模型 / 助手 / 文档版本</pre>
+              <div class="sm-top"><span>版本隔离</span><span>归档仍可查</span></div>
+            </div>
+            <div class="surface-meta">
+              <h3>来源库管理</h3>
+              <p>精细登记模型、助手与文档版本组合，停用归档后历史文件依然可追责。</p>
+              <div class="surface-foot"><span>支持万级主体</span><span>→</span></div>
+            </div>
+          </a>
+        </div>
+
+        <div class="kpi-strip reveal">
+          <div class="kpi-cell">
+            <div class="kpi-val">98.4%</div>
+            <div class="kpi-lbl">生成时溯源命中（漏检仅 0.20%）</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-val">99.8%</div>
+            <div class="kpi-lbl">生成时水印检出率（500 篇实测）</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-val">2.2×</div>
+            <div class="kpi-lbl">在线推理加速倍率（混排提速 2.1×）</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-val">0.41 s</div>
+            <div class="kpi-lbl">万级来源库单次 GPU 回查耗时</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           [02] FEATURE 1: INLINE CHAT (/v1/chat/completions)
+           =============================================================== -->
+      <section class="section" id="inline">
+        <div class="sec-grid">
+          <div class="sec-label">
+            <span class="sec-idx">[02] 生成时加印</span>
+            <h2 class="sec-title">对话直出带水印</h2>
+            <p class="sec-sub">替换一行接入地址即可上线，流式体验与推理精度几乎零损失。</p>
+          </div>
+          <div class="split-showcase reveal">
+            <div class="showcase-copy">
+              <span class="kicker">POST /v1/chat/completions</span>
+              <h2>替换一行地址，正常对话即自动带水印。</h2>
+              <p>
+                完全兼容 OpenAI 对话协议与流式推送。业务代码无需额外改写等待，回答在逐字返回用户的同时即已绑定模型、业务助手与参考文档身份；如需普通无水印回复，在请求里传关闭开关即可。
+              </p>
+              <dl class="spec-list">
+                <div class="spec-row"><dt>接入成本</dt><dd>标准 OpenAI SDK 改一行地址即可使用</dd></div>
+                <div class="spec-row"><dt>速度影响</dt><dd>41.77 vs 无水印 43.10 tok/s（损耗 &lt; 3.1%）</dd></div>
+                <div class="spec-row"><dt>数学推理</dt><dd>1,319 道题准确率 95.07%（仅差 0.31%）</dd></div>
+              </dl>
+            </div>
+
+            <div class="dark-stage">
+              <div class="stage-bar">
+                <div class="stage-tabs" id="inlineTabs">
+                  <button type="button" class="stage-tab active" data-tab="sdk">Python 接入</button>
+                  <button type="button" class="stage-tab" data-tab="live">流式效果演示</button>
+                </div>
+                <button type="button" class="stage-action" id="inlineReplayBtn">▶ 演示流式输出</button>
+              </div>
+              <div class="stage-body">
+                <div id="inlinePanelSdk">
+<pre class="code-pre"><span class="tok-k">from</span> openai <span class="tok-k">import</span> OpenAI
+
+client = OpenAI(
+    base_url=<span class="tok-s">"https://125.67.215.91:19040"</span>
+             <span class="tok-s">"/watermark/v1"</span>,
+    api_key=<span class="tok-s">"&lt;WM_TOKEN&gt;"</span>,
+)
+
+chat = client.chat.completions
+raw = chat.with_raw_response.create(
+    model=<span class="tok-s">"Qwen3.8-27B"</span>,
+    messages=[{
+        <span class="tok-s">"role"</span>: <span class="tok-s">"user"</span>,
+        <span class="tok-s">"content"</span>: <span class="tok-s">"说明数据库事务的作用。"</span>,
+    }],
+    stream=<span class="tok-n">True</span>,
+    extra_body={<span class="tok-s">"watermark"</span>: {
+        <span class="tok-s">"agent_name"</span>: <span class="tok-s">"订单助手"</span>,
+        <span class="tok-s">"docs_name"</span>: [<span class="tok-s">"订单规范"</span>],
+    }},
+)
+key_hdr = <span class="tok-s">"X-Watermark-Combination-Key"</span>
+print(raw.headers[key_hdr])</pre>
+                </div>
+                <div id="inlinePanelLive" style="display:none">
+                  <div>
+                    <div style="font-size:11.5px;color:var(--stage-muted);margin-bottom:8px;display:flex;justify-content:space-between;">
+                      <span>流式输出预览（前台完全无感）</span>
+                      <span id="sseProgress" style="color:#79a8ff;">就绪</span>
+                    </div>
+                    <div class="sse-stream" id="sseText">在电商订单处理场景中，创建订单需要同步完成扣减库存、写入订单主表与冻结账户余额。<span class="wm-mark">数据库事务确保这些步骤作为原子整体执行</span>：全部提交或任一异常时完整回滚，<span class="wm-mark">从根本上杜绝脏数据产生</span>。</div>
+                  </div>
+                  <div class="sse-meta">
+                    <span>返回身份键: <b>cmb_7a2e9b41c6d0</b></span>
+                    <span>实测速度: <b>41.77 tok/s</b></span>
+                  </div>
+                </div>
+                <div class="sse-meta">
+                  <span>支持参数：temperature &gt; 0 · 流式 SSE 与非流式 JSON</span>
+                  <span>支持无水印直通模式</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           [03] FEATURE 2: FIDELITY REWRITING (/v1/embed)
+           =============================================================== -->
+      <section class="section" id="rewrite">
+        <div class="sec-grid">
+          <div class="sec-label">
+            <span class="sec-idx">[03] 保真改写</span>
+            <h2 class="sec-title">外部与存量补印</h2>
+            <p class="sec-sub">不依赖上游生成模型，发前改写保留数字日期与原文意思，同时写入可溯源水印。</p>
+          </div>
+          <div class="split-showcase reverse reveal">
+            <div class="dark-stage">
+              <div class="stage-bar">
+                <div class="stage-tabs" id="rewriteTabs">
+                  <button type="button" class="stage-tab active" data-case="law">法条数字保真</button>
+                  <button type="button" class="stage-tab" data-case="version">多版本精准区分</button>
+                </div>
+                <span style="font-family:var(--mono);font-size:11px;color:#8c93a3;">真实业务样例对照</span>
+              </div>
+              <div class="stage-body" style="justify-content:flex-start;gap:12px;">
+                <div id="rwCaseLaw" class="comp-pane">
+                  <div class="comp-card">
+                    <div class="comp-hdr"><span>原文 · 《劳动法》第四十四条</span><span>150% · 200% · 300%</span></div>
+                    <div>（一）安排劳动者延长工作时间的，支付不低于工资的 <b>百分之一百五十</b> 的工资报酬；（二）休息日不能补休的，支付不低于 <b>百分之二百</b>……</div>
+                  </div>
+                  <div class="comp-card bad">
+                    <div class="comp-hdr"><span>早期旧方案改写</span><span style="color:#ff9ba6;">数值出错</span></div>
+                    <div>（一）安排劳动者在标准工作时间延长期间工作的，应当支付不低于工资基数额 <span class="hl-err">百分之二百五十</span> 的工资报酬……</div>
+                  </div>
+                  <div class="comp-card good">
+                    <div class="comp-hdr"><span>watermark 保真改写</span><span style="color:#8cb4ff;">数字零篡改 · 水印达标</span></div>
+                    <div>（一）安排劳动者延长工作时间的，支付不低于本人工资 <span class="hl-ok">百分之一百五十</span> 的工资报酬；（二）休息日且无法安排补休的，支付不低于本人工资 <span class="hl-ok">百分之二百</span>……</div>
+                  </div>
+                </div>
+
+                <div id="rwCaseVersion" class="comp-pane" style="display:none;">
+                  <div class="comp-card">
+                    <div class="comp-hdr"><span>物流中心巡检通知（发前保真改写输出）</span><span>语义自然流畅</span></div>
+                    <div>物流中心<span class="hl-ok">于七月</span>完成了<span class="hl-ok">库位优化</span>与<span class="hl-ok">传送带巡查工作</span>，<span class="hl-ok">此次调整仅限</span>常温仓库内的两个区域，冷藏区<span class="hl-ok">维持原有运作流程不变</span>。</div>
+                  </div>
+                  <div class="comp-card good">
+                    <div class="comp-hdr"><span>同模型、同助手，精准定位引用文档版本</span><span style="color:#8cb4ff;">精确命中 v2</span></div>
+                    <div style="font-family:var(--mono);font-size:12px;line-height:1.75;">
+                      Key_A | 物流验收助手 / 值班记录 v1 → 未命中<br>
+                      <span style="color:#ffffff;font-weight:600;">Key_B | 物流验收助手 / 值班记录 v2 → ✓ 精确命中</span><br>
+                      Key_C | 采购审核助手 / 采购合同 v1 → 未命中
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="showcase-copy">
+              <span class="kicker">POST /v1/embed</span>
+              <h2>外部模型与存量文档，发前保真补印。</h2>
+              <p>
+                针对外部商业模型生成的结果或既有 Word、PDF、PPT、Excel 等 9 种办公文件，服务端并行生成 12 路改写候选并自动筛除弱信号稿，优先挑出既满足水印强度、又完整保留原文数字与事实的版本交付。
+              </p>
+              <dl class="spec-list">
+                <div class="spec-row"><dt>万钥溯源</dt><dd>大样本 88.99%（200 篇高难度盲测达 90.50%）</dd></div>
+                <div class="spec-row"><dt>误报控制</dt><dd>1.57%（较早期方案 2.93% 下降近半）</dd></div>
+                <div class="spec-row"><dt>事实保持</dt><dd>89.12% vs 原模型基线 88.05%（事实零退化）</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           [04] FEATURE 3: DETECTION & RISK LEVELING (/v1/detect)
+           =============================================================== -->
+      <section class="section" id="detect">
+        <div class="sec-grid">
+          <div class="sec-label">
+            <span class="sec-idx">[04] 溯源与风控</span>
+            <h2 class="sec-title">混编定位与风险定级</h2>
+            <p class="sec-sub">上传文本或办公文档，一次扫描同时判断 AI 痕迹、是否我方产出与疑似拼凑片段。</p>
+          </div>
+          <div class="reveal">
+            <p class="detect-lead">
+              支持纯文本与 9 种办公文档直传（单文件最大 20 MiB）。服务端自动比对整个来源库并标出每一段字符的归属情况，点击下方四种典型情景查看返回结论：
+            </p>
+            <div class="risk-grid" id="riskSelector" role="tablist" aria-label="风险情景切换">
+              <button type="button" class="risk-btn active" data-risk="low">
+                <div class="r-code"><span>LOW</span><span class="r-dot r-low"></span></div>
+                <div class="r-name">低风险 · 合规覆盖</div>
+              </button>
+              <button type="button" class="risk-btn" data-risk="medium">
+                <div class="r-code"><span>MEDIUM</span><span class="r-dot r-med"></span></div>
+                <div class="r-name">中风险 · 局部混编</div>
+              </button>
+              <button type="button" class="risk-btn" data-risk="high">
+                <div class="r-code"><span>HIGH</span><span class="r-dot r-high"></span></div>
+                <div class="r-name">高风险 · 外部未知 AI</div>
+              </button>
+              <button type="button" class="risk-btn" data-risk="undetermined">
+                <div class="r-code"><span>UNDETERMINED</span><span class="r-dot r-und"></span></div>
+                <div class="r-name">待定 · 长度不足</div>
+              </button>
+            </div>
+
+            <div class="dark-stage">
+              <div class="stage-bar">
+                <span style="font-family:var(--mono);font-size:12px;color:#e6eaf2;">POST /v1/detect · 字符覆盖情况与返回示例</span>
+                <span style="font-family:var(--mono);font-size:11.5px;color:#79a8ff;" id="detectMetaPill">risk_level = "low"</span>
+              </div>
+              <div class="stage-body" style="min-height:auto;gap:14px;">
+                <div>
+                  <div style="font-size:12.5px;color:var(--stage-muted);margin-bottom:10px;" id="detectRuleDesc">
+                    结论说明：全文为人工撰写，或 AI 内容全篇均可追溯到我方已登记来源，可安全放行。
+                  </div>
+                  <div class="seg-bar" id="segBar">
+                    <div class="seg-slice seg-hit" style="width:100%;">第 0–1120 字 · 全部命中我方水印</div>
+                  </div>
+                </div>
+                <pre class="code-pre" id="detectJsonBox" style="font-size:12.5px;line-height:1.6;"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           [05] BENCHMARKS & QUALITY PRESERVATION
+           =============================================================== -->
+      <section class="section" id="benchmarks">
+        <div class="sec-grid">
+          <div class="sec-label">
+            <span class="sec-idx">[05] 核心指标</span>
+            <h2 class="sec-title">实测精度与无损表现</h2>
+            <p class="sec-sub">覆盖 500 篇对话生成、1,399 篇保真改写与 1,319 道数学题的大规模验证数据。</p>
+          </div>
+          <div class="reveal">
+            <div class="filter-bar">
+              <span style="font-size:13px;color:var(--ink-muted);">万级主体检索库全量实测对照</span>
+              <div class="seg-tabs" id="benchFilter">
+                <button type="button" class="active" data-filter="all">全部 (4)</button>
+                <button type="button" data-filter="wm">加印组 (2)</button>
+                <button type="button" data-filter="ctrl">对照组 (2)</button>
+              </div>
+            </div>
+
+            <div class="data-table-wrap">
+              <table class="data-table" id="benchTable">
+                <thead>
+                  <tr>
+                    <th>场景</th>
+                    <th>样本数</th>
+                    <th>溯源命中</th>
+                    <th>检出率</th>
+                    <th>误报率</th>
+                    <th>速度</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="row-hl" data-cat="wm">
+                    <td class="strong">生成时加印（主力）</td>
+                    <td class="mono">500</td>
+                    <td class="mono strong" style="color:var(--accent);">98.40%</td>
+                    <td class="mono strong">99.80%</td>
+                    <td class="mono">1.60%</td>
+                    <td class="mono strong">41.77 tok/s</td>
+                  </tr>
+                  <tr data-cat="wm">
+                    <td class="strong">高质量保真改写</td>
+                    <td class="mono">1,399</td>
+                    <td class="mono strong">88.99%</td>
+                    <td class="mono">92.92%</td>
+                    <td class="mono">1.57%</td>
+                    <td class="mono">36.78 tok/s</td>
+                  </tr>
+                  <tr data-cat="ctrl">
+                    <td>生成不加印对照</td>
+                    <td class="mono">500</td>
+                    <td class="mono">—</td>
+                    <td class="mono">1.60%</td>
+                    <td class="mono">1.60%</td>
+                    <td class="mono">43.10 tok/s</td>
+                  </tr>
+                  <tr data-cat="ctrl">
+                    <td>改写不加印对照</td>
+                    <td class="mono">1,399</td>
+                    <td class="mono">—</td>
+                    <td class="mono">1.29%</td>
+                    <td class="mono">1.29%</td>
+                    <td class="mono">50.63 tok/s</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="bench-pair">
+              <div class="bench-card">
+                <h3>质量几乎无损</h3>
+                <p class="sub">开启水印后，事实准确性与复杂数学推理能力均与原模型持平</p>
+                <div class="bar-item">
+                  <div class="bar-top"><span class="lbl">事实保持率（无水印基线）</span><span class="val">88.05%</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:88.05%"></div></div>
+                </div>
+                <div class="bar-item">
+                  <div class="bar-top"><span class="lbl">事实保持率（开启水印）</span><span class="val">89.12%</span></div>
+                  <div class="bar-track"><div class="bar-fill primary" style="width:89.12%"></div></div>
+                </div>
+                <div class="bar-item">
+                  <div class="bar-top"><span class="lbl">1,319 题数学推理（无水印）</span><span class="val">95.38%</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:95.38%"></div></div>
+                </div>
+                <div class="bar-item">
+                  <div class="bar-top"><span class="lbl">1,319 题数学推理（带水印，仅差 0.31%）</span><span class="val">95.07%</span></div>
+                  <div class="bar-track"><div class="bar-fill primary" style="width:95.07%"></div></div>
+                </div>
+              </div>
+
+              <div class="bench-card">
+                <h3>工程提速显著</h3>
+                <p class="sub">在线实时响应提速超一倍；高并发离线满载时自动切换稳态策略</p>
+                <div class="bar-item">
+                  <div class="bar-top"><span class="lbl">单路生成 (tok/s)</span><span class="val">14.08 → 31.16 (2.21×)</span></div>
+                  <div class="bar-track"><div class="bar-fill primary" style="width:92%"></div></div>
+                </div>
+                <div class="bar-item">
+                  <div class="bar-top"><span class="lbl">96 篇混排耗时</span><span class="val">16m52s → 8m03s (2.10×)</span></div>
+                  <div class="bar-track"><div class="bar-fill primary" style="width:88%"></div></div>
+                </div>
+                <div class="bar-item">
+                  <div class="bar-top"><span class="lbl">万库 GPU 单次回查</span><span class="val">0.41 秒</span></div>
+                  <div class="bar-track"><div class="bar-fill primary" style="width:78%"></div></div>
+                </div>
+                <div class="bar-item">
+                  <div class="bar-top"><span class="lbl">采样核单步</span><span class="val">8.38 → 1.13 ms (-86%)</span></div>
+                  <div class="bar-track"><div class="bar-fill primary" style="width:86%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           [06] CAPACITY, ARCHITECTURE & ACCESS
+           =============================================================== -->
+      <section class="section" id="capacity">
+        <div class="sec-grid">
+          <div class="sec-label">
+            <span class="sec-idx">[06] 并发容量与接入</span>
+            <h2 class="sec-title">并发能力与部署接入</h2>
+            <p class="sec-sub">不同并发规模下的实测响应速度、四类八卡服务器容量测算及线上服务链路。</p>
+          </div>
+          <div class="reveal">
+            <div class="chart-box">
+              <div class="chart-head">
+                <div>
+                  <h3>并发请求压力测试（8 × RTX 4090）</h3>
+                  <p>峰值可同时执行 148 路生成任务，16 路并发内仍保持高于 30 tok/s 的流畅体验</p>
+                </div>
+                <span class="chart-readout" id="chartReadout">悬停查看数值 · 1 路并发 45.8 tok/s</span>
+              </div>
+              <svg id="concSvg" viewBox="0 0 880 230" style="width:100%;height:auto;display:block;overflow:visible;">
+                <g stroke="var(--border)" stroke-width="1">
+                  <line x1="56" y1="22" x2="852" y2="22"/>
+                  <line x1="56" y1="88" x2="852" y2="88"/>
+                  <line x1="56" y1="154" x2="852" y2="154"/>
+                  <line x1="56" y1="190" x2="852" y2="190" stroke="var(--border-strong)"/>
+                </g>
+                <line x1="56" y1="89.2" x2="852" y2="89.2" stroke="var(--ok-text)" stroke-width="1.5" stroke-dasharray="6 5"/>
+                <text x="850" y="81" text-anchor="end" font-family="var(--mono)" font-size="11.5" fill="var(--ok-text)">流畅体验标准线 30.0 tok/s</text>
+
+                <g font-family="var(--mono)" font-size="11.5" fill="var(--ink-muted)" text-anchor="end">
+                  <text x="46" y="26">50</text><text x="46" y="92">30</text><text x="46" y="158">10</text><text x="46" y="194">0</text>
+                </g>
+
+                <defs>
+                  <linearGradient id="cArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.16"/>
+                    <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.0"/>
+                  </linearGradient>
+                </defs>
+                <polygon points="90,36.1 250,37.5 410,61.3 570,107.0 650,137.2 730,158.8 810,171.2 810,190 90,190" fill="url(#cArea)"/>
+                <polyline fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"
+                  points="90,36.1 250,37.5 410,61.3 570,107.0 650,137.2 730,158.8 810,171.2"/>
+
+                <g id="chartNodes" font-family="var(--mono)" font-size="12" font-weight="600" fill="var(--ink)" text-anchor="middle">
+                  <g class="c-pt" data-c="1 路并发" data-v="45.8 tok/s" style="cursor:pointer;"><circle cx="90" cy="36.1" r="14" fill="transparent"/><circle cx="90" cy="36.1" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/><text x="90" y="21">45.8</text></g>
+                  <g class="c-pt" data-c="4 路并发" data-v="45.4 tok/s" style="cursor:pointer;"><circle cx="250" cy="37.5" r="14" fill="transparent"/><circle cx="250" cy="37.5" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/><text x="250" y="23">45.4</text></g>
+                  <g class="c-pt" data-c="16 路并发" data-v="38.3 tok/s（流畅线以上）" style="cursor:pointer;"><circle cx="410" cy="61.3" r="14" fill="transparent"/><circle cx="410" cy="61.3" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/><text x="410" y="47">38.3</text></g>
+                  <g class="c-pt" data-c="64 路并发" data-v="24.7 tok/s" style="cursor:pointer;"><circle cx="570" cy="107.0" r="14" fill="transparent"/><circle cx="570" cy="107.0" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/><text x="570" y="126">24.7</text></g>
+                  <g class="c-pt" data-c="128 路并发" data-v="15.7 tok/s" style="cursor:pointer;"><circle cx="650" cy="137.2" r="14" fill="transparent"/><circle cx="650" cy="137.2" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/><text x="650" y="123">15.7</text></g>
+                  <g class="c-pt" data-c="256 路并发" data-v="9.3 tok/s" style="cursor:pointer;"><circle cx="730" cy="158.8" r="14" fill="transparent"/><circle cx="730" cy="158.8" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/><text x="730" y="144">9.3</text></g>
+                  <g class="c-pt" data-c="512 路并发" data-v="5.6 tok/s" style="cursor:pointer;"><circle cx="810" cy="171.2" r="14" fill="transparent"/><circle cx="810" cy="171.2" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/><text x="810" y="157">5.6</text></g>
+                </g>
+
+                <g font-family="var(--mono)" font-size="11.5" fill="var(--ink-muted)" text-anchor="middle">
+                  <text x="90" y="212">1 并发</text><text x="250" y="212">4 并发</text><text x="410" y="212">16 并发</text>
+                  <text x="570" y="212">64 并发</text><text x="650" y="212">128 并发</text><text x="730" y="212">256 并发</text><text x="810" y="212">512 并发</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="filter-bar">
+              <span style="font-size:13px;color:var(--ink-muted);">八卡服务器业务人数测算（按 ≥ 30 tok/s、每 10 分钟使用 1 次估算：速度 / 并发 / 服务人数）</span>
+              <div class="seg-tabs" id="hwFilter">
+                <button type="button" class="active" data-col="1">生成时加印</button>
+                <button type="button" data-col="2">快速改写</button>
+                <button type="button" data-col="3">高质量改写</button>
+              </div>
+            </div>
+
+            <div class="data-table-wrap">
+              <table class="data-table" id="hwTable">
+                <thead>
+                  <tr>
+                    <th>八卡服务器配置</th>
+                    <th class="col-hl">生成时加印</th>
+                    <th>快速改写</th>
+                    <th>高质量改写</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td class="strong">8 × RTX 4090（现机）</td><td class="mono col-hl">41.77 / 28 / 392 人</td><td class="mono">47.53 / 44 / 616 人</td><td class="mono">36.78 / 4 / 56 人</td></tr>
+                  <tr><td class="strong">8 × RTX 5090</td><td class="mono col-hl">59.4 / 28 / 392 人</td><td class="mono">66.7 / 28 / 392 人</td><td class="mono">33.1 / 4 / 56 人</td></tr>
+                  <tr><td class="strong">8 × 华为昇腾 910B</td><td class="mono col-hl">55.8 / 48 / 672 人</td><td class="mono">62.8 / 60 / 840 人</td><td class="mono">45.3 / 4 / 56 人</td></tr>
+                  <tr><td class="strong">8 × A100 80G</td><td class="mono col-hl">63.6 / 56 / 784 人</td><td class="mono">71.2 / 68 / 952 人</td><td class="mono">49.5 / 8 / 112 人</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pipe-strip">
+              <div class="pipe-step">
+                <span class="pipe-kicker">STEP 01 · 统一公网网关</span>
+                <h3>安全鉴权与流量调度</h3>
+                <p>公网 HTTPS 入口统一鉴权并自动负载均衡，对外仅开放对话、改写与检测三个业务接口。</p>
+              </div>
+              <div class="pipe-step">
+                <span class="pipe-kicker">STEP 02 · 双路径加印与解析</span>
+                <h3>对话直出或保真补印</h3>
+                <p>主力部署 <code>Qwen3.8-27B</code>，同时支撑实时流式加印、12 路保真选优及 9 种办公文件自动解析。</p>
+              </div>
+              <div class="pipe-step">
+                <span class="pipe-kicker">STEP 03 · 并行溯源定级</span>
+                <h3>AI 识别与万钥定位</h3>
+                <p>文档提取一次即可并行完成 AI 识别与来源回查，快速输出风险级别与疑似混编位置。</p>
+              </div>
+            </div>
+
+            <div class="closing-banner">
+              <div class="closing-inner">
+                <span class="eyebrow">READY TO INTEGRATE</span>
+                <h2>一行切换地址，即刻接入生成与溯源全链路。</h2>
+                <p>将任意兼容 OpenAI 的应用、对话工作流或文档外发网关指向下方地址，即可直接启用。</p>
+                <div class="closing-cmd">
+                  <code class="closing-snippet">export OPENAI_BASE_URL="https://125.67.215.91:19040/watermark/v1"</code>
+                  <button type="button" class="btn" style="background:#ffffff;color:#0c0c0c;border-radius:3px;" id="copyClosingBtn">复制接入地址</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <div class="footer-meta">
+          <span>watermark 后端展示</span>
+          <span>Qwen3.8-27B · 对话直出 · 保真改写 · 溯源风控</span>
+        </div>
+        <svg class="wordmark-svg" viewBox="0 0 1100 130" aria-label="watermark wordmark">
+          <g fill="none" stroke="currentColor" stroke-width="1.35" opacity="0.72">
+            <text x="0" y="106" font-family="SF Mono, JetBrains Mono, Menlo, monospace" font-size="112" font-weight="700" letter-spacing="-4">watermark</text>
+          </g>
+        </svg>
+      </footer>
+
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- 1. Theme Switcher ---------- */
+  const htmlEl = document.documentElement;
+  const btnLight = document.getElementById('btnLight');
+  const btnDark = document.getElementById('btnDark');
+  const mobileThemeBtn = document.getElementById('mobileThemeBtn');
+
+  function setTheme(mode) {
+    htmlEl.setAttribute('data-theme', mode);
+    btnLight.setAttribute('aria-pressed', mode === 'light' ? 'true' : 'false');
+    btnDark.setAttribute('aria-pressed', mode === 'dark' ? 'true' : 'false');
+  }
+  btnLight.addEventListener('click', () => setTheme('light'));
+  btnDark.addEventListener('click', () => setTheme('dark'));
+  mobileThemeBtn.addEventListener('click', () => {
+    setTheme(htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+  });
+
+  /* ---------- 2. Hero Particle Arc ---------- */
+  const canvas = document.getElementById('heroCanvas');
+  const ctx = canvas.getContext('2d');
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let particles = [];
+
+  function initParticles() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth || 520;
+    const h = canvas.clientHeight || 360;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    particles = [];
+    const cols = 17, rows = 12;
+    for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j++) {
+        const bx = (i / (cols - 1)) * w * 0.96 + 14;
+        const by = (j / (rows - 1)) * h * 0.92 + 14;
+        const dx = bx - w * 0.72, dy = by - h * 0.48;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 42 || dist > w * 0.68) continue;
+        particles.push({
+          bx, by,
+          angle: Math.atan2(dy, dx),
+          phase: i * 0.37 + j * 0.23,
+          isAccent: (i + j) % 7 === 0,
+          len: 5 + ((i * 3 + j) % 5)
+        });
+      }
+    }
+  }
+
+  function drawParticles(t) {
+    const w = canvas.clientWidth || 520, h = canvas.clientHeight || 360;
+    ctx.clearRect(0, 0, w, h);
+    const dark = htmlEl.getAttribute('data-theme') === 'dark';
+    const baseInk = dark ? '220, 224, 234' : '24, 26, 32';
+    const accInk = dark ? '92, 148, 255' : '50, 121, 249';
+    for (const p of particles) {
+      const wave = prefersReduced ? 0 : Math.sin(t * 0.0012 + p.phase) * 4.5;
+      const x = p.bx + Math.cos(p.angle) * wave, y = p.by + Math.sin(p.angle) * wave;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(p.angle) * p.len, y + Math.sin(p.angle) * p.len);
+      ctx.lineWidth = p.isAccent ? 1.8 : 1.3;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = p.isAccent ? `rgba(${accInk}, 0.62)` : `rgba(${baseInk}, 0.22)`;
+      ctx.stroke();
+    }
+    if (!prefersReduced) requestAnimationFrame(drawParticles);
+  }
+  initParticles();
+  window.addEventListener('resize', initParticles);
+  if (prefersReduced) drawParticles(0);
+  else requestAnimationFrame(drawParticles);
+
+  /* ---------- 3. Scroll Spy & Reveal ---------- */
+  const scrollBar = document.getElementById('scrollBar');
+  const railLinks = Array.from(document.querySelectorAll('.rail-link'));
+  const topLinks = Array.from(document.querySelectorAll('.topbar-nav a'));
+  const sections = Array.from(document.querySelectorAll('main section[id]'));
+
+  function updateScroll() {
+    const docH = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+    scrollBar.style.width = pct.toFixed(2) + '%';
+    let activeId = sections[0].id;
+    const triggerY = window.scrollY + 180;
+    for (const sec of sections) if (sec.offsetTop <= triggerY) activeId = sec.id;
+    railLinks.forEach(a => a.classList.toggle('active', a.dataset.sec === activeId));
+    topLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + activeId));
+  }
+  window.addEventListener('scroll', updateScroll, { passive: true });
+  updateScroll();
+
+  const revObserver = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) { e.target.classList.add('in'); revObserver.unobserve(e.target); }
+    }
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => revObserver.observe(el));
+
+  /* ---------- 4. Copy Endpoint ---------- */
+  const ENDPOINT_URL = 'https://125.67.215.91:19040/watermark/v1';
+  function copyText(text, labelEl, restoreText) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        labelEl.textContent = 'Copied ✓';
+        setTimeout(() => { labelEl.textContent = restoreText; }, 1600);
+      }).catch(() => {});
+    }
+  }
+  document.getElementById('copyBaseBtn').addEventListener('click', () => copyText(ENDPOINT_URL, document.getElementById('copyStatus'), 'Copy'));
+  document.getElementById('copyClosingBtn').addEventListener('click', () => copyText(ENDPOINT_URL, document.getElementById('copyClosingBtn'), '复制接入地址'));
+
+  /* ---------- 5. Section 02: Inline Tabs & SSE Replay ---------- */
+  const inlinePanels = {
+    sdk: document.getElementById('inlinePanelSdk'),
+    live: document.getElementById('inlinePanelLive')
+  };
+  const inlineTabs = document.querySelectorAll('#inlineTabs .stage-tab');
+  const sseText = document.getElementById('sseText');
+  const sseProgress = document.getElementById('sseProgress');
+  let sseTimer = null;
+
+  const SSE_CHUNKS = [
+    ['在电商订单处理场景中，', false],
+    ['创建订单需要同步完成扣减库存、', false],
+    ['写入订单主表与冻结账户余额。', false],
+    ['数据库事务确保这些步骤作为原子整体执行', true],
+    ['：全部提交或任一异常时完整回滚，', false],
+    ['从根本上杜绝脏数据产生', true],
+    ['。', false]
+  ];
+
+  function showInlineTab(name) {
+    inlineTabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    Object.entries(inlinePanels).forEach(([k, el]) => { el.style.display = k === name ? '' : 'none'; });
+  }
+
+  function playSseDemo() {
+    clearInterval(sseTimer);
+    showInlineTab('live');
+    sseText.innerHTML = '';
+    sseProgress.textContent = '输出中…';
+    let idx = 0;
+    sseTimer = setInterval(() => {
+      if (idx >= SSE_CHUNKS.length) { clearInterval(sseTimer); sseProgress.textContent = '已完成'; return; }
+      const [txt, marked] = SSE_CHUNKS[idx++];
+      if (marked) {
+        const sp = document.createElement('span'); sp.className = 'wm-mark'; sp.textContent = txt; sseText.appendChild(sp);
+      } else {
+        sseText.appendChild(document.createTextNode(txt));
+      }
+    }, 220);
+  }
+
+  inlineTabs.forEach(btn => btn.addEventListener('click', () => {
+    clearInterval(sseTimer);
+    showInlineTab(btn.dataset.tab);
+    if (btn.dataset.tab === 'live') sseProgress.textContent = '就绪';
+  }));
+  document.getElementById('inlineReplayBtn').addEventListener('click', playSseDemo);
+
+  /* ---------- 6. Section 03: Rewrite Tabs ---------- */
+  const rwPanes = {
+    law: document.getElementById('rwCaseLaw'),
+    version: document.getElementById('rwCaseVersion')
+  };
+  document.querySelectorAll('#rewriteTabs .stage-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#rewriteTabs .stage-tab').forEach(b => b.classList.toggle('active', b === btn));
+      Object.entries(rwPanes).forEach(([k, el]) => { el.style.display = k === btn.dataset.case ? '' : 'none'; });
+    });
+  });
+
+  /* ---------- 7. Section 04: Detection Risk Simulator ---------- */
+  const RISK_SCENARIOS = {
+    low: {
+      pill: 'risk_level = "low"',
+      rule: '结论说明：全文为人工撰写，或 AI 内容全篇均可追溯到我方已登记来源，可安全放行。',
+      segs: [{ cls: 'seg-hit', w: '100%', label: '第 0–1120 字 · 全部命中我方水印' }],
+      json: `{
+  "risk_level": "low",
+  "watermark_detection": {
+    "status": "detected",
+    "coverage": "full",
+    "matched_subject": { "model_name": "Qwen3.8-27B", "agent_name": "运维报告助手" }
+  },
+  "ai_detection": { "classification": "likely_ai", "score": 0.96 }
+}`
+    },
+    medium: {
+      pill: 'risk_level = "medium"',
+      rule: '结论说明：文本前半段来自我方模型，后半段未检出水印，系统自动标出疑似拼凑/改写位置。',
+      segs: [
+        { cls: 'seg-hit', w: '48%', label: '第 0–540 字 · 命中我方水印' },
+        { cls: 'seg-miss', w: '52%', label: '第 540–1120 字 · 无水印' }
+      ],
+      json: `{
+  "risk_level": "medium",
+  "watermark_detection": {
+    "status": "detected",
+    "coverage": "partial",
+    "segments": [
+      { "char_start": 0, "char_end": 540, "status": "detected" },
+      { "char_start": 540, "char_end": 1120, "status": "not_detected" }
+    ]
+  },
+  "ai_detection": { "classification": "likely_ai", "score": 0.93 }
+}`
+    },
+    high: {
+      pill: 'risk_level = "high"',
+      rule: '结论说明：明确检出 AI 生成痕迹，但全库扫描均未命中我方任何登记来源，疑似外部未知模型生成。',
+      segs: [{ cls: 'seg-miss', w: '100%', label: '第 0–1120 字 · 全篇未命中我方水印' }],
+      json: `{
+  "risk_level": "high",
+  "watermark_detection": {
+    "status": "not_detected",
+    "coverage": "none",
+    "matched_subject": null
+  },
+  "ai_detection": { "classification": "likely_ai", "score": 0.98 }
+}`
+    },
+    undetermined: {
+      pill: 'risk_level = "undetermined"',
+      rule: '结论说明：文本过短未达到可靠判定长度，或调用方主动关闭了 AI 检测，拒绝强行定级以防误判。',
+      segs: [{ cls: 'seg-hit', w: '100%', label: '第 0–340 字 · 仅返回水印结果（篇幅较短）' }],
+      json: `{
+  "risk_level": "undetermined",
+  "watermark_detection": {
+    "status": "detected",
+    "coverage": "full",
+    "matched_subject": { "model_name": "Qwen3.8-27B", "agent_name": "运维报告助手" }
+  },
+  "ai_detection": null
+}`
+    }
+  };
+
+  function setRiskView(key) {
+    const d = RISK_SCENARIOS[key];
+    document.querySelectorAll('#riskSelector .risk-btn').forEach(b => b.classList.toggle('active', b.dataset.risk === key));
+    document.getElementById('detectMetaPill').textContent = d.pill;
+    document.getElementById('detectRuleDesc').textContent = d.rule;
+    document.getElementById('segBar').innerHTML = d.segs.map(s => `<div class="seg-slice ${s.cls}" style="width:${s.w};">${s.label}</div>`).join('');
+    document.getElementById('detectJsonBox').textContent = d.json;
+  }
+  document.querySelectorAll('#riskSelector .risk-btn').forEach(btn => {
+    btn.addEventListener('click', () => setRiskView(btn.dataset.risk));
+  });
+  setRiskView('low');
+
+  /* ---------- 8. Section 05: Benchmark Filter ---------- */
+  document.querySelectorAll('#benchFilter button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#benchFilter button').forEach(b => b.classList.toggle('active', b === btn));
+      const f = btn.dataset.filter;
+      document.querySelectorAll('#benchTable tbody tr').forEach(tr => {
+        tr.style.display = (f === 'all' || tr.dataset.cat === f) ? '' : 'none';
+      });
+    });
+  });
+
+  /* ---------- 9. Section 06: Concurrency Hover & Hardware Filter ---------- */
+  const chartReadout = document.getElementById('chartReadout');
+  document.querySelectorAll('#chartNodes .c-pt').forEach(g => {
+    g.addEventListener('mouseenter', () => { chartReadout.textContent = `${g.dataset.c} → ${g.dataset.v}`; });
+  });
+  document.querySelectorAll('#hwFilter button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#hwFilter button').forEach(b => b.classList.toggle('active', b === btn));
+      const col = parseInt(btn.dataset.col, 10);
+      document.querySelectorAll('#hwTable tr').forEach(tr => {
+        Array.from(tr.children).forEach((cell, idx) => cell.classList.toggle('col-hl', idx === col));
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
