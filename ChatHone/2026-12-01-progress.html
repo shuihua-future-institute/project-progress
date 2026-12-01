@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="ChatHone 言炼截至 2026 年 12 月 1 日的公开进展，涵盖后训练工作台、桌面端联调与产品顾问评测。">
+  <title>ChatHone 言炼｜2026 年 12 月 1 日公开进展</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #fafaf5;
+      --ink: #19352c;
+      --body: #31493f;
+      --muted: #53695d;
+      --line: #cad6c9;
+      --green: #185e47;
+      --pale: #e7efe4;
+      --warm: #f2eedf;
+      font-family: Inter, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--paper); color: var(--ink); }
+    body { margin: 0; line-height: 1.65; }
+    a { color: var(--green); text-underline-offset: .23em; }
+    a:focus-visible { outline: 3px solid #ba7a20; outline-offset: 4px; }
+    h1, h2, h3, p, figure, ol { margin: 0; }
+    .wrap { width: min(1120px, calc(100% - 80px)); margin-inline: auto; }
+    .mast { display: flex; align-items: center; justify-content: space-between; column-gap: 20px; padding-block: 20px; border-bottom: 1px solid var(--line); font-size: .94rem; }
+    .mast strong { letter-spacing: .03em; }
+    .mast time, .timeline time { font-variant-numeric: tabular-nums; }
+    .mast time { color: var(--muted); white-space: nowrap; }
+    .hero { padding-block: clamp(32px, 5.2vw, 66px) 32px; }
+    .hero .product { color: var(--green); font-weight: 700; font-size: 1.02rem; }
+    h1 { margin-top: 8px; font-size: clamp(2.25rem, 5vw, 4.65rem); line-height: 1.13; letter-spacing: -.055em; }
+    .intro { max-width: 49em; margin-top: 18px; color: var(--body); font-size: clamp(1rem, 1.55vw, 1.24rem); }
+    nav { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 24px; }
+    nav a { font-size: .94rem; font-weight: 650; }
+    .chapter { border-top: 1px solid var(--line); padding-block: 30px 32px; scroll-margin-top: 15px; }
+    .chapter h2 { font-size: clamp(1.4rem, 2.6vw, 2rem); letter-spacing: -.035em; line-height: 1.3; margin-bottom: 17px; }
+    h3 { line-height: 1.4; font-size: 1.1rem; }
+    .flows { display: grid; gap: 9px; }
+    .flow { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 16px; background: var(--pale); padding: 12px 18px; border-left: 3px solid #45735c; }
+    .flow strong { color: var(--green); }
+    .flow ol { display: flex; align-items: center; flex-wrap: wrap; list-style: none; padding: 0; gap: 5px 0; color: var(--body); }
+    .flow li { display: flex; align-items: center; }
+    .flow li + li::before { content: "→"; color: #577464; padding-inline: 13px; }
+    .note { margin-top: 14px; color: var(--muted); font-size: .93rem; }
+    .timeline { list-style: none; padding: 0; }
+    .timeline li { display: grid; grid-template-columns: 100px minmax(140px, .7fr) 1.9fr; gap: 16px; align-items: baseline; padding: 13px 0; border-top: 1px solid var(--line); }
+    .timeline li:last-child { border-bottom: 1px solid var(--line); }
+    .timeline time { color: var(--green); font-weight: 680; }
+    .timeline p, .case p, .steps p { color: var(--body); }
+    .case { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: start; }
+    .case p + p { margin-top: 10px; }
+    .example { padding: 15px 19px; background: var(--warm); border-left: 3px solid #9b7947; }
+    .example h3 { margin-bottom: 5px; }
+    .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .steps article { border-top: 2px solid #577d69; padding-top: 12px; }
+    .steps h3 { margin-bottom: 5px; }
+    footer { border-top: 1px solid var(--line); padding-block: 18px 30px; color: var(--muted); font-size: .87rem; }
+    @media (max-width: 680px) {
+      .wrap { width: calc(100% - 36px); }
+      .mast { font-size: .79rem; padding-block: 14px; }
+      nav { gap: 6px 16px; }
+      .chapter { padding-block: 23px; }
+      .flow { grid-template-columns: 1fr; gap: 3px; padding: 11px 13px; }
+      .flow li { font-size: .9rem; }
+      .flow li + li::before { padding-inline: 7px; }
+      .timeline li { grid-template-columns: 70px 1fr; gap: 3px 10px; }
+      .timeline p { grid-column: 2; }
+      .case, .steps { grid-template-columns: 1fr; gap: 15px; }
+    }
+    @media print {
+      @page { size: A4; margin: 15mm 17mm; }
+      html, body { background: white; }
+      body { font-size: 10pt; }
+      .wrap { width: 100%; }
+      nav { display: none; }
+      h1 { font-size: 27pt; }
+      .mast { padding-block: 4pt; }
+      .hero, .chapter { padding-block: 10pt; }
+      .chapter h2 { font-size: 16pt; margin-bottom: 6pt; }
+      .timeline li { grid-template-columns: 52pt 100pt 1fr; gap: 8pt; padding-block: 5pt; }
+      .timeline p { grid-column: auto; }
+      .case, .steps { display: block; }
+      .example, .steps article { margin-top: 7pt; }
+      .flow, .timeline li, .example, .steps article { break-inside: avoid; }
+      h2, h3 { break-after: avoid; }
+    }
+  </style>
+</head>
+<body id="top">
+  <div class="wrap">
+    <header class="mast">
+      <strong>Shuihua Future Institute</strong>
+      <time datetime="2026-12-01">2026 年 12 月 1 日</time>
+    </header>
+    <main>
+      <header class="hero">
+        <p class="product">ChatHone 言炼｜对话式模型后训练平台</p>
+        <h1>从资料到模型试答</h1>
+        <p class="intro">ChatHone 面向企业 IT。团队已在测试环境跑通从上传资料、训练模型到部署试答的流程。Windows 算力管理客户端也已接入工作台。最近一轮产品顾问评测中，基础模型的通过率最高，团队继续用它演示。</p>
+        <nav aria-label="报告目录"><a href="#workbench">工作台</a><a href="#desktop">桌面联调</a><a href="#evaluation">顾问评测</a><a href="#next">下一步</a></nav>
+      </header>
+      <section class="chapter" id="workbench" aria-labelledby="workbench-title">
+        <h2 id="workbench-title">一批资料，两条使用路径</h2>
+        <div class="flows">
+          <div class="flow"><strong>知识库问答</strong><ol aria-label="知识库问答的四个步骤"><li>上传资料</li><li>解析建库</li><li>检索作答</li><li>展开原文引用</li></ol></div>
+          <div class="flow"><strong>模型后训练</strong><ol aria-label="模型后训练的四个步骤"><li>确认训练任务</li><li>逐阶段训练与评测</li><li>登记并部署模型</li><li>用新模型试答</li></ol></div>
+        </div>
+        <p class="note">11 月 18 日的端到端测试覆盖了新模型试答，也检查了基础模型和训练后模型查询知识库时给出的原文引用。</p>
+      </section>
+      <section class="chapter" id="desktop" aria-labelledby="desktop-title">
+        <h2 id="desktop-title">桌面端已能打开同一个工作台</h2>
+        <ol class="timeline">
+          <li><time datetime="2026-11-27">11 月 27 日</time><h3>Windows 会话联调</h3><p>在隔离测试环境中，从算力管理客户端的欢迎页可以打开言炼工作台。内嵌窗口与浏览器连接同一后端，读到了同一条测试会话。</p></li>
+          <li><time datetime="2026-11-27">11 月 27 日</time><h3>macOS 构建</h3><p>团队为 Apple 芯片构建了可执行文件。安装流程、原生窗口登录和日常操作仍待实机验收。</p></li>
+          <li><time datetime="2026-11-30">11 月 30 日</time><h3>控制台与模型调用</h3><p>两项独立的浏览器测试分别验证了登录控制台后查看资源列表，以及从言炼工作台调用小模型并收到流式回答。</p></li>
+        </ol>
+        <p class="note">以上记录对应开发与联调阶段。桌面整合版仍在验收。</p>
+      </section>
+      <section class="chapter" id="evaluation" aria-labelledby="evaluation-title">
+        <h2 id="evaluation-title">产品顾问查到了出处，还要答对问题</h2>
+        <div class="case">
+          <div>
+            <p>12 月 1 日，团队在同一批开发题上比较了基础模型、监督微调模型和强化学习模型。两个训练版本的业务题通过率都低于基础模型。</p>
+            <p>强化学习版本在更多回答中给出了有效引用。团队继续用基础模型演示，另留一组封存题用于最终验收。</p>
+          </div>
+          <aside class="example"><h3>一道题揭示的改进方向</h3><p>两份资料对同一项规格的描述有冲突。微调模型引用了其中一份，却漏掉另一份。下一轮训练将补充核对多份资料、说明结论适用条件的示例。</p></aside>
+        </div>
+      </section>
+      <section class="chapter" id="next" aria-labelledby="next-title">
+        <h2 id="next-title">下一轮准备怎样验收</h2>
+        <div class="steps">
+          <article><h3>企业 IT 独立部署</h3><p>由 IT 选模型、资源和参数，确认后提交部署。从同一条部署记录找到实例与日志，再用模型试答。</p></article>
+          <article><h3>业务人员核对并纠正回答</h3><p>用规格查询、产品比较和安装说明三类问题试答。业务人员能从回答定位原文，反馈错答。IT 修正后，用原问题复测。</p></article>
+        </div>
+      </section>
+    </main>
+    <footer>ChatHone 言炼 · 公开项目进展</footer>
+  </div>
+</body>
+</html>
