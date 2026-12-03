@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="zh-CN" data-register="paper"><head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>EdgeStack｜文献解读与工程架构思考</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M18 40V24l14-8 14 8v16l-14 8-14-8Z' fill='none' stroke='%23fbbf24' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%2338bdf8'/%3E%3C/svg%3E"><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..600&amp;family=Atkinson+Hyperlegible+Next:wght@400;600&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style data-ve-kit>
+/* visual-explainer kit. The renderer inlines this file at <link rel="stylesheet" data-ve-kit>.
+   Tokens sit in :where(), so a page's own :root rules (topic motif, a named palette) always win.
+   A page picks its register with <html data-register="instrument|blueprint|paper|editorial">; Instrument is the default. */
+
+/* scale, shared by every register */
+:where(:root) {
+  color-scheme: light dark;
+  --t-label: .75rem; --t-small: .875rem; --t-body: 1rem; --t-lead: 1.25rem; --t-h2: 1.625rem; --t-h1: clamp(2.25rem, 5.5vw, 4rem);
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4.5rem;
+  --r-1: 4px; --r-2: 10px;
+  --ease: cubic-bezier(.16,1,.3,1); --fast: 150ms; --med: 300ms; --slow: 500ms;
+}
+
+/* Instrument (default): Geist, near-black and amber; dark first */
+:where(:root) {
+  --bg: #0b0d0c; --surface: #121614; --border: #1f2522; --border-bright: #5e6662;
+  --text: #e6ebe8; --text-dim: #919d97; --accent: #f2a93b; --accent-dim: rgba(242,169,59,.14);
+  --ok: #6fcf97; --warn: #e8c547; --risk: #ef6f5c; --info: #6cb6e0;
+  --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  --font-body: 'Geist', 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-display: var(--font-body); --display-weight: 600;
+  --stage: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 13%, transparent) 1px, transparent 1.5px) 0 0 / 20px 20px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root) {
+    --bg: #f4f5f3; --surface: #ffffff; --border: #dfe3e0; --border-bright: #888e8b;
+    --text: #121614; --text-dim: #545e59; --accent: #955700; --accent-dim: rgba(149,87,0,.12);
+    --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890;
+    --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  }
+}
+
+/* Blueprint: IBM Plex, blue-black, a 24px line grid on the stage, r-1 everywhere; dark first */
+:where(:root[data-register="blueprint"]) {
+  --bg: #0d1520; --surface: #132031; --border: #22324a; --border-bright: #596b87;
+  --text: #e3ecf5; --text-dim: #92a6bb; --accent: #ffb547; --accent-dim: rgba(255,181,71,.14);
+  --ok: #6fd3a0; --warn: #e8d36a; --risk: #ff7b6b; --info: #7cc0f0;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --r-2: 4px;
+  --stage: linear-gradient(color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root[data-register="blueprint"]) {
+    --bg: #f2f6fa; --surface: #ffffff; --border: #d6e0ea; --border-bright: #818f9e;
+    --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --accent-dim: rgba(163,71,0,.12);
+    --ok: #1c7443; --warn: #776300; --risk: #b0341e; --info: #145f99;
+  }
+}
+
+/* Paper: Newsreader headings over Atkinson Hyperlegible, ink blue; light first */
+:where(:root[data-register="paper"]) {
+  --bg: #f7f7f4; --surface: #ffffff; --border: #e3e3dc; --border-bright: #8e8e8a;
+  --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --accent-dim: rgba(44,76,208,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Atkinson Hyperlegible Next', 'Segoe UI', sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --font-display: 'Newsreader', Georgia, serif; --display-weight: 500;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="paper"]) {
+    --bg: #111316; --surface: #181b1f; --border: #262a30; --border-bright: #62676c;
+    --text: #e8e8e3; --text-dim: #9ba1a9; --accent: #93a6ff; --accent-dim: rgba(147,166,255,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f0806b; --info: #6fb8dc;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* Editorial: Instrument Serif display over Instrument Sans; light first */
+:where(:root[data-register="editorial"]) {
+  --bg: #fbfbf9; --surface: #f1f0ec; --border: #e2e0da; --border-bright: #8c8a85;
+  --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --accent-dim: rgba(204,52,24,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Instrument Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Instrument Serif', Georgia, serif; --display-weight: 400;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="editorial"]) {
+    --bg: #0f0f0f; --surface: #1a1a19; --border: #2b2a28; --border-bright: #696763;
+    --text: #f2f0eb; --text-dim: #a4a19b; --accent: #ff6e50; --accent-dim: rgba(255,110,80,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f57fa2; --info: #7cb8e8;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* base */
+html { font-size: 17px; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 400 var(--t-body)/1.6 var(--font-body); text-wrap: pretty; font-kerning: normal; font-synthesis: none; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-dim); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { max-width: 64rem; margin: 0 auto; padding: var(--s-8) var(--s-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
+section, figure, header { min-width: 0; }
+header { display: grid; gap: var(--s-4); }
+header + figure { margin-top: calc(var(--s-6) - var(--s-8)); }
+/* text-box trims to cap height and baseline, so gaps are measured from the letters, not the line box */
+h1, h2, .kpi .val { text-box: trim-both cap alphabetic; }
+h1 { font-size: var(--t-h1); line-height: 1.05; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.035em; text-wrap: balance; max-width: 16ch; margin-bottom: var(--s-2); }
+h1 .num { color: var(--accent); font-variant-numeric: tabular-nums; }
+h2 { font-size: var(--t-h2); line-height: 1.2; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.015em; text-wrap: balance; }
+/* section opener: hairline, mono label in columns 1–3, h2 in 4–12, on one baseline */
+.sec-head { display: grid; gap: var(--s-3) var(--s-5); align-items: baseline; border-top: 1px solid var(--border); padding-top: var(--s-5); margin-bottom: var(--s-6); }
+@media (min-width: 52rem) { .sec-head { grid-template-columns: 3fr 9fr; } }
+/* the other opener, a bare label above the h2, gets the same gaps, so the h2 never sits on the figure below */
+section > .ve-label:has(+ h2) { margin-bottom: var(--s-3); }
+section > h2 { margin-bottom: var(--s-6); }
+h3 { font-size: var(--t-body); line-height: 1.3; font-weight: 600; }
+.eyebrow { display: flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.eyebrow::before { content: ''; width: 1.25rem; height: 2px; background: currentColor; }
+.ve-label { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.caps { text-transform: uppercase; letter-spacing: .08em; font-weight: 600; color: var(--text); }
+.lead { font-size: var(--t-lead); line-height: 1.5; color: var(--text-dim); max-width: 44ch; }
+.lead b { color: var(--text); font-weight: 600; }
+.meta { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.unit { font-size: .5em; font-weight: 500; color: var(--text-dim); letter-spacing: 0; }
+code { font: .875em var(--font-mono); font-variant-ligatures: none; }
+
+/* figure: the stage is a faint dot grid, so nodes read as objects placed on it */
+.frame { background: var(--stage), var(--bg); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-5); overflow-x: auto; }
+figcaption { font-size: var(--t-body); color: var(--text-dim); margin-top: var(--s-3); max-width: 65ch; }
+.fig-n { font: 600 var(--t-label) var(--font-mono); color: var(--text); margin-right: var(--s-2); }
+
+/* diagram kit (references/diagrams.md) */
+/* min-width keeps 14-unit labels >= 12px as rendered; narrow screens scroll the frame instead. kit/render.mjs sets --ve-min for a viewBox wider than 816. */
+.ve-svg { width: 100%; min-width: var(--ve-min, 700px); height: auto; display: block; font: 500 17px var(--font-body); }
+.ve-n .sh { fill: url(#ve-node); stroke: var(--border-bright); stroke-width: 1.5; filter: drop-shadow(0 6px 14px var(--lift)); transition: stroke var(--fast) var(--ease), opacity var(--med) var(--ease); }
+.ve-n .lid { fill: var(--node-top); }
+.ve-n.is-key .sh { fill: color-mix(in srgb, var(--accent) 11%, var(--surface)); stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--accent) var(--halo), transparent)); }
+.ve-n text { fill: var(--text); text-anchor: middle; dominant-baseline: central; font-weight: 600; }
+.ve-n .sub { fill: var(--text-dim); font: 500 14px var(--font-mono); }
+.ve-n .gl { fill: none; stroke: var(--text-dim); stroke-width: 1.5; stroke-linejoin: round; }
+.ve-n .ve-kind { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.ve-n.is-key .gl { stroke: var(--accent); }
+.ve-e { fill: none; stroke: var(--text-dim); stroke-width: 1.75; marker-end: url(#ve-ah); }
+.ve-e.is-hot { stroke: var(--accent); stroke-width: 2.75; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.ve-e.is-async { stroke-dasharray: 6 5; }
+.ve-el { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+.ve-el.l { text-anchor: end; } .ve-el.r { text-anchor: start; }
+/* a dashed boundary around a group, with a mono tag in its corner */
+.ve-bnd { fill: none; stroke: var(--border-bright); stroke-width: 1; stroke-dasharray: 6 5; }
+.ve-bnd-t { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+/* a slot in a queue or worker pool; .is-on fills it (.on is the stepper's) */
+.ve-slot { fill: var(--surface); stroke: var(--border-bright); stroke-width: 1.25; }
+.ve-slot.is-on { fill: var(--accent-dim); stroke: var(--accent); stroke-width: 1.75; }
+/* chart axes and ticks, and their labels */
+.ve-axis { fill: none; stroke: var(--border-bright); stroke-width: 1; }
+.ve-axis-t { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; font-variant-numeric: tabular-nums; }
+/* <ve-flow> on a page: its labels stay at 12 px or more, and a small drawing grows no more than 1.3× (kit/flow.mjs sets both) */
+.ve-svg.ve-flow { min-width: var(--min); max-width: var(--max); }
+/* flags on <ve-flow> parts: new, gone (an arrow also gets ✕) */
+.ve-n.is-new .sh { stroke: var(--ok); stroke-dasharray: 6 4; }
+.ve-n.is-gone .sh { stroke: var(--risk); stroke-dasharray: 3 4; opacity: .7; }
+.ve-n.is-gone text { text-decoration: line-through; }
+.ve-e.is-new { stroke: var(--ok); }
+.ve-e.is-gone { stroke: var(--risk); stroke-dasharray: 3 4; }
+.ve-x { fill: var(--risk); font: 600 16px var(--font-mono); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; }
+/* <ve-stack>: one bar split in proportion; labels under their segments */
+.ve-stack rect { fill: color-mix(in srgb, var(--text) 9%, var(--surface)); stroke: var(--border-bright); stroke-width: 1.5; }
+.ve-stack rect.hot { fill: var(--accent-dim); stroke: var(--accent); }
+.ve-stack text { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+
+/* numbered callouts and edge numbers (references/diagrams.md): .now fills the current one; .q keeps an edge number quiet until its step */
+.ve-co circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.75; }
+.ve-co text { fill: var(--accent); font: 600 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+.ve-co.now circle { fill: var(--accent); } .ve-co.now text { fill: var(--surface); }
+.ve-co.q circle { stroke: var(--border-bright); } .ve-co.q text { fill: var(--text-dim); }
+.ve-co.q.now circle { fill: var(--accent); stroke: var(--accent); } .ve-co.q.now text { fill: var(--surface); }
+
+/* dimension lines (references/diagrams.md) */
+.ve-dim path { fill: none; stroke-width: 1; } .ve-dim .ext { stroke: var(--border-bright); } .ve-dim .ln { stroke: var(--text-dim); }
+.ve-dim text { fill: var(--text); font: 500 14px var(--font-mono); text-anchor: middle; }
+.ve-dim.is-key .ln { stroke: var(--accent); } .ve-dim.is-key text { fill: var(--accent); }
+
+/* flow dots: they travel under the nodes, so a dot enters a box and leaves from the far side */
+[data-flow] { fill: none; stroke: none; }
+.ve-dots circle { fill: var(--text); }
+.ve-dots .hit { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); }
+.ve-steps:not(.is-full) .ve-dots { display: none; }
+
+/* linked highlighting: same data-ref lights up together */
+/* Dim shapes, never text below 4.5:1: unlit labels drop to --text-dim instead of fading. */
+.ve-ref { text-decoration: underline dotted var(--text-dim) 1px; text-underline-offset: .22em; border-radius: var(--r-1); transition: background var(--fast) var(--ease); }
+.ve-ref.is-lit { background: var(--accent-dim); text-decoration-color: var(--accent); }
+svg [data-ref] { transition: opacity var(--med) var(--ease); }
+svg.has-lit path[data-ref]:not(.is-lit), svg.has-lit g[data-ref]:not(.is-lit) .sh { opacity: .25; }
+svg.has-lit g[data-ref]:not(.is-lit) text, svg.has-lit text[data-ref]:not(.is-lit) { fill: var(--text-dim); }
+.ve-n.is-lit .sh { stroke: var(--accent); }
+.ve-e.is-lit { stroke: var(--accent); }
+.ve-el.is-lit { fill: var(--text); }
+.case.is-lit { border-color: var(--accent); }
+
+/* stepper / scene player */
+/* Future steps: shapes stay as a faint outline; their labels are hidden, not faded to an unreadable gray. */
+.ve-steps [data-s] { transition: opacity var(--slow) var(--ease), stroke-dashoffset var(--slow) var(--ease); }
+.ve-steps [data-s]:not(.on) { opacity: .15; }
+.ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 0; }
+.ve-steps path[pathLength][data-s] { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ve-steps path[pathLength][data-s].on { stroke-dashoffset: 0; }
+.ve-steps .ve-n.now > .sh { stroke: var(--accent); }
+/* replay: the edges that fired light until the full picture, and each token runs its path once, after --d; edges and nodes still show the step without tokens */
+.ve-steps:not(.is-full) .ve-e.now { stroke: var(--accent); stroke-width: 2.75; }
+.ve-tok { fill: var(--accent); visibility: hidden; }
+.ve-steps:not(.is-still) .ve-tok.now { visibility: visible; animation: ve-run var(--dur, 900ms) ease-in-out var(--d, 0ms) both; }
+@keyframes ve-run { from { offset-distance: 0%; opacity: 0; } 10%, 75% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
+/* a part that comes and goes (a queued job, a busy slot): shown only on the steps its data-s lists, arriving after --d */
+.ve-steps .ve-at { transition: opacity var(--med) var(--ease); }
+.ve-steps .ve-at:not(.now) { opacity: 0; }
+.ve-steps .ve-at.now { transition-delay: var(--d, 0ms); }
+/* a changing value: one text per step at one spot; the latest step's shows, swapped without a crossfade */
+.ve-steps .ve-vals text { transition: none; }
+.ve-vals text.on:has(~ text.on) { opacity: 0; }
+.ve-player { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-4); }
+.ve-cap { grid-column: 1 / -1; list-style: none; padding: 0; min-height: 3.2em; }
+.ve-cap li::before { content: attr(data-n); font: 600 var(--t-label) var(--font-mono); color: var(--accent); margin-right: var(--s-3); font-variant-numeric: tabular-nums; }
+.ve-player input { accent-color: var(--accent); min-width: 0; }
+button { font: 500 var(--t-small) var(--font-mono); color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); cursor: pointer; transition: border-color var(--fast) var(--ease); }
+button:hover, button:focus-visible { border-color: var(--accent); }
+
+/* KPI strip: one frame, cells split by hairlines, each number with its picture. Flex, so a wrapped last row stretches instead of leaving an empty gray cell. */
+.kpis { display: flex; flex-wrap: wrap; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--r-2); overflow: hidden; }
+.kpi { flex: 1 1 14rem; background: var(--surface); padding: var(--s-5); display: grid; grid-template-rows: auto auto 1fr; gap: var(--s-3); min-width: 0; }
+.kpi .val { font: 600 2.75rem/1 var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.ve-waffle { align-self: end; width: 11rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-waffle text { fill: var(--text-dim); dominant-baseline: central; }
+.ann { fill: none; stroke: var(--text-dim); stroke-width: 1; }
+.ve-bars { align-self: end; width: 100%; max-width: 16rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-bars text { fill: var(--text-dim); dominant-baseline: central; }
+.ve-bars rect { fill: var(--border-bright); transform-box: fill-box; transform-origin: left; transition: transform 900ms var(--ease) 150ms; }
+.ve-bars .hot { fill: var(--accent); }
+.ve-bars .hot + text { fill: var(--text); }
+
+/* small multiples: one mini diagram per case; the changed part takes the case's status color */
+.cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr)); gap: var(--s-4); }
+.case { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-4); display: grid; gap: var(--s-3); align-content: start; transition: border-color var(--fast) var(--ease); }
+.case[data-st=ok] { --st: var(--ok); } .case[data-st=warn] { --st: var(--warn); } .case[data-st=risk] { --st: var(--risk); }
+.ve-mini { width: 100%; height: auto; font: 600 15px var(--font-body); }
+.ve-mini .ve-n .sh { filter: none; }
+/* a .cases column is never under 14.5rem, so a mini is ≥ 211 px and 14 units render ≥ 12.3 px */
+.ve-mini .ve-n .sub { font-size: 14px; }
+.ve-mini .is-st.ve-e { stroke: var(--st); stroke-width: 2.75; }
+.ve-mini .is-st .sh { stroke: var(--st); stroke-width: 2; }
+.ve-mini .is-st .sub { fill: var(--st); }
+.ve-mini .is-off { stroke-dasharray: 5 4; }
+.ve-mini .ve-e.is-off { opacity: .35; }
+
+/* chips */
+.chip { display: inline-flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); padding: 2px var(--s-2); border: 1px solid currentColor; border-radius: var(--r-1); white-space: nowrap; justify-self: start; }
+.chip::before { content: ''; width: .5rem; height: .5rem; background: currentColor; }
+.chip.ok { color: var(--ok); } .chip.ok::before { border-radius: 50%; }
+.chip.warn { color: var(--warn); } .chip.warn::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.chip.risk { color: var(--risk); }
+
+/* a table: a scroll frame, the header in the label style, row rules only; .num cells are right-aligned numbers */
+.ve-table { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-2); }
+.ve-table table { border-collapse: collapse; width: 100%; font-size: var(--t-body); font-variant-numeric: tabular-nums; }
+.ve-table th, .ve-table td { padding: var(--s-3) var(--s-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.ve-table thead th { background: var(--surface); font: 600 var(--t-label)/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.ve-table tbody th { font-weight: 600; }
+.ve-table tbody tr:last-child > * { border-bottom: 0; }
+.ve-table .num { text-align: right; font-family: var(--font-mono); }
+.ve-table td small { display: block; color: var(--text-dim); font-size: var(--t-small); }
+
+details { border-top: 1px solid var(--border); padding-top: var(--s-4); color: var(--text-dim); font-size: var(--t-body); }
+summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bottom: var(--s-2); }
+/* sources stay visible: readers check them without hunting for a toggle */
+.sources { border-top: 1px solid var(--border); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
+
+/* entrance: blocks rise in once; bars grow as their block arrives (JS adds .js-motion only when motion is allowed) */
+.js-motion main > * { transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease); }
+.js-motion main > :not(.in) { opacity: 0; transform: translateY(1rem); }
+.js-motion main > :not(.in) .ve-bars rect { transform: scaleX(0); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .ve-tok { display: none; } }
+
+@media print {
+  /* Print uses the register's light foregrounds on white, every step fully drawn, and no effects. */
+  :where(:root) { --bg: #fff; --surface: #fff; --border: #dfe3e0; --border-bright: #888e8b; --text: #121614; --text-dim: #545e59; --accent: #955700; --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890; --node-top: #fff; }
+  :where(:root[data-register="blueprint"]) { --border: #d6e0ea; --border-bright: #818f9e; --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --warn: #776300; --info: #145f99; }
+  :where(:root[data-register="paper"]) { --border: #e3e3dc; --border-bright: #8e8e8a; --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94; }
+  :where(:root[data-register="editorial"]) { --border: #e2e0da; --border-bright: #8c8a85; --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94; }
+  .ve-player button, .ve-player input, .ve-dots { display: none; }
+  .frame { overflow: visible; background: #fff; } .ve-svg, .ve-svg.ve-flow { min-width: 0; }
+  .frame, .case, .kpi { break-inside: avoid; } h2 { break-after: avoid; }
+  svg * { filter: none !important; }
+  .js-motion main > * { opacity: 1 !important; transform: none !important; }
+  .js-motion .ve-bars rect { transform: none !important; }
+  .ve-steps [data-s]:not(.on), .ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 1; }
+  .ve-steps .ve-at:not(.now) { opacity: 0; }
+  .ve-steps path[pathLength][data-s] { stroke-dashoffset: 0; }
+  .ve-tok, .ve-vals text:not(:last-child) { display: none; }
+}
+</style><style>
+:root{--accent:#246355}
+:root[data-register="paper"]{--font-body:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;--font-display:"Songti SC","Noto Serif SC",Georgia,serif;--font-mono:"SFMono-Regular","Menlo","Consolas",monospace}
+body{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1280px;margin:auto;padding:var(--s-6)}
+header{margin-bottom:var(--s-6)}
+h1{font-family:"Noto Serif SC","Songti SC",serif;font-size:clamp(30px,4vw,48px);line-height:1.3;letter-spacing:0;max-width:30ch}
+.lead{font-size:var(--t-body);max-width:56em}
+.meta,.note{color:var(--text-dim);font-size:var(--t-small);line-height:1.8}
+.layout{display:grid;grid-template-columns:160px minmax(0,1fr);gap:var(--s-6)}
+nav{position:sticky;top:var(--s-4);align-self:start;display:grid;gap:var(--s-2);font-size:var(--t-small);max-height:90vh;overflow:auto;padding:var(--s-3) 0}
+nav a{text-decoration:none;color:var(--text-dim);padding:var(--s-1) 0}
+nav a:hover,nav a:focus,nav a[aria-current]{color:var(--accent);text-decoration:underline}
+nav .nav-part{font-weight:700;color:var(--text);padding-top:var(--s-3)}
+article{min-width:0}
+section{margin:0 0 var(--s-8);scroll-margin-top:var(--s-5)}
+.part-open{border-top:2px solid var(--border-bright);padding-top:var(--s-5);margin-top:var(--s-8)}
+.part-open h2{font-family:"Noto Serif SC","Songti SC",serif;font-size:var(--t-h1);line-height:1.4;max-width:none;margin:var(--s-2) 0 var(--s-4)}
+.section-title{font-family:"Noto Serif SC","Songti SC",serif;font-size:var(--t-h2);line-height:1.5;font-weight:700;margin:0 0 var(--s-4);max-width:none}
+.insight{padding-top:var(--s-5);border-top:1px solid var(--border);margin-top:var(--s-6)}
+.insight-title{font-size:var(--t-h3);font-weight:700;line-height:1.6;margin:var(--s-2) 0 var(--s-3)}
+p,li{line-height:1.95}p{max-width:60em}li{margin-bottom:var(--s-2)}
+figure{margin:var(--s-5) 0}figcaption{line-height:1.8}
+.record-grid,.two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--border)}
+.record-grid>div,.two-col>div{padding:var(--s-4);border-bottom:1px solid var(--border)}
+.record-grid p{margin:var(--s-2) 0;font-weight:600}
+.plain-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border)}
+.plain-steps>div{padding:var(--s-4);border-bottom:1px solid var(--border)}
+.plain-steps b{font-size:var(--t-body)}
+small{display:block;color:var(--text-dim);font-size:var(--t-small);line-height:1.8}
+code,a{overflow-wrap:anywhere}code{font-size:.91em}
+pre{padding:var(--s-4);overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-2);font-size:var(--t-small);line-height:1.7}
+pre code{overflow-wrap:normal}
+.ve-table{margin:var(--s-5) 0}td,th{vertical-align:top;line-height:1.8}
+details{margin:var(--s-5) 0;padding:var(--s-4);border:1px solid var(--border);border-radius:var(--r-2)}
+summary{cursor:pointer;font-weight:600;line-height:1.8}
+.steps-list{padding-left:1.4em}.steps-list li{margin-bottom:var(--s-3)}
+.journey{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border)}
+.journey>div{padding:var(--s-4);border-bottom:1px solid var(--border)}.journey p{margin:var(--s-2) 0}
+.source-list{padding-left:1.3em}.source-list li{margin-bottom:var(--s-3)}
+.callout{padding:var(--s-4);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-2);margin:var(--s-5) 0}
+.callout p:last-child{margin-bottom:0}.small-label{font-size:var(--t-small);color:var(--accent);font-weight:600}
+.timeline-row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:var(--s-4);padding:var(--s-4) 0;border-bottom:1px solid var(--border)}
+.timeline-row p{margin:0}.timeline-row time{font-family:var(--font-mono);font-size:var(--t-small)}
+footer{margin-top:var(--s-8);border-top:1px solid var(--border);padding:var(--s-4) 0}
+@media(max-width:999px){main{padding:var(--s-4)}.layout{display:block}nav{display:flex;overflow-x:auto;max-height:none;white-space:nowrap;top:0;background:var(--bg);z-index:10;gap:var(--s-4);border-bottom:1px solid var(--border);margin-bottom:var(--s-5);scrollbar-width:none}nav .nav-part{padding-top:var(--s-1)}section{scroll-margin-top:80px}}
+@media(max-width:600px){.record-grid,.two-col,.plain-steps,.journey{grid-template-columns:1fr}.timeline-row{grid-template-columns:1fr;gap:var(--s-2)}.part-open h2{font-size:var(--t-h2)}}
+@media print{nav,.ve-player{display:none!important}.layout{display:block}main{max-width:none;padding:0}figure,details,tr{break-inside:avoid}.part-open{break-before:page}a{color:inherit}}
+
+:root[data-register="paper"]{--bg:#fcfbf7;--surface:#f4f4ef;--text:#253630;--text-dim:#5d6861}
+body{background:var(--bg)}
+header{margin-bottom:var(--s-5)}.part-open{margin-top:var(--s-5)}
+.part-open h2{font-size:clamp(26px,3.1vw,38px)}
+.focus-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--border-bright);border-bottom:1px solid var(--border);margin-top:var(--s-5)}
+.focus-strip a{display:block;padding:var(--s-4);text-decoration:none;color:var(--text)}
+.focus-strip span,.question-grid span{display:block;font-size:var(--t-small);color:var(--accent);margin-bottom:var(--s-2)}
+.focus-strip b{display:block;font-size:var(--t-body);line-height:1.7}.focus-strip small{margin-top:var(--s-2)}
+.lesson-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--s-5)}
+.insight{padding:var(--s-4) 0;margin-top:var(--s-3)}
+.insight-title{font-size:var(--t-body);line-height:1.8;min-height:3.6em}
+.landing,.acceptance{font-size:var(--t-small);line-height:1.9}
+.lesson-detail{border:none;border-top:1px dashed var(--border);border-radius:0;padding:var(--s-3) 0;margin:var(--s-3) 0}
+.lesson-detail summary{font-size:var(--t-small);color:var(--text-dim);font-weight:400}.lesson-detail p{font-size:var(--t-small)}
+.next-link{font-size:var(--t-small);text-decoration:none;border-bottom:1px solid var(--border)}
+.handdrawn{margin:var(--s-5) 0}.image-open{display:block;width:100%;padding:0;background:#fcfbf7;border:0;cursor:zoom-in}
+.image-open img{display:block;width:100%;height:auto;border:0;mix-blend-mode:multiply}
+.zoom-hint{font-size:var(--t-small);color:var(--text-dim);white-space:nowrap}
+.decision-line{display:grid;grid-template-columns:88px minmax(0,1fr);gap:var(--s-3);padding:var(--s-4) 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:var(--s-4) 0}
+.decision-line span{font-size:var(--t-small);color:var(--accent);padding-top:var(--s-1)}.decision-line strong{font-size:var(--t-body)}
+.principle-row{display:grid;grid-template-columns:84px repeat(3,minmax(0,1fr));gap:var(--s-3);padding:var(--s-4) 0;border-top:1px solid var(--border)}
+.principle-row>div{padding:var(--s-2)}.principle-row b{font-size:var(--t-small)}.lane-name{font-size:var(--t-small);color:var(--text-dim);padding:var(--s-2) 0}
+.principle-row.fixed{background:#edf3ec;border-bottom:1px solid var(--border)}.principle-rule{padding:var(--s-3) 0;text-align:center;color:var(--accent);font-size:var(--t-small)}
+.question-grid,.milestone-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.question-grid>div,.milestone-grid>div{padding:var(--s-4)}.question-grid b{font-size:var(--t-small);line-height:1.8}
+.question-grid small{margin-top:var(--s-2)}
+.milestone-grid b{display:block;font-size:var(--t-body);margin:var(--s-3) 0}.milestone-grid p{font-size:var(--t-small)}
+.batch{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1.5px solid var(--accent);border-radius:var(--r-2);font-family:var(--font-mono);font-weight:700;color:var(--accent);background:#edf3ec}
+dialog{max-width:96vw;width:1200px;max-height:94vh;padding:var(--s-4);border:1px solid var(--border-bright);background:#fcfbf7;color:#253630;border-radius:var(--r-2)}
+dialog::backdrop{background:rgba(18,31,25,.68)}.dialog-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);margin-bottom:var(--s-3)}
+.dialog-toolbar button{padding:var(--s-2) var(--s-3);border:1px solid #63766b;background:#fff;color:#253630;cursor:pointer;font:inherit}
+.image-viewport{overflow:auto;max-height:78vh}.image-viewport img{display:block;width:100%;height:auto}.image-viewport.expanded img{width:1536px;max-width:none}
+@media(max-width:760px){.focus-strip{grid-template-columns:1fr}.lesson-grid{grid-template-columns:1fr}.insight-title{min-height:0}.question-grid,.milestone-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.principle-row{grid-template-columns:1fr}.principle-row>div{display:flex;gap:var(--s-3);align-items:baseline}.principle-row small{display:inline}.decision-line{grid-template-columns:1fr;gap:var(--s-1)}}
+@media print{dialog,.zoom-hint{display:none!important}.lesson-grid{grid-template-columns:1fr 1fr}.image-open img{mix-blend-mode:normal}.focus-strip{break-inside:avoid}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ve-ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+    <linearGradient id="ve-node" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--node-top)"/><stop offset="1" style="stop-color:var(--surface)"/></linearGradient>
+    <pattern id="ve-w-on" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="8" height="8" rx="1.5" style="fill:var(--accent)"/></pattern>
+    <pattern id="ve-w-off" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1.5" y="1.5" width="7" height="7" rx="1.5" style="fill:none;stroke:var(--text-dim)"/></pattern>
+  </defs>
+</svg><main>
+<header>
+<p class="eyebrow">工程经验 × 架构思考 · 图解版 2026-11-17</p>
+<h1>读懂工程经验，<br>规划 EdgeStack 架构</h1>
+<p class="lead"><b>事实有归属，历史可追查，执行能恢复。</b><br>从 Anthropic Managed Agents 的设计原则，走向 EdgeStack 的具体实现。</p>
+<p class="meta">第一部分：文献解读与工程经验　｜　第二部分：EdgeStack 架构与实施建议<br>内容依据：2026-11-16 源码分析（9003246）· 实验案例：2026-11-15 · 面向 C 端的本地 SQLite + 文件架构</p>
+<figure>
+<div class="frame"><svg class="ve-svg ve-flow" style="--min: 827px; --max: 1253px" viewBox="0 0 964 96" role="img" aria-label="用户表达目标，系统形成受约束的计划，设备执行，结果归档为可查询的证据。"><g><path class="ve-e" d="M156 48H280"/><text class="ve-el" x="218" y="39">形成</text></g><g><path class="ve-e" d="M420 48H544"/><text class="ve-el" x="482" y="39">执行</text></g><g><path class="ve-e is-hot" d="M684 48H808"/><text class="ve-el" x="746" y="39">归档</text></g><g class="ve-n" transform="translate(16 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">用户需求</text><text class="sub" x="70" y="46">表达目标</text></g><g class="ve-n" transform="translate(280 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">可执行计划</text><text class="sub" x="70" y="46">能力与合同</text></g><g class="ve-n" transform="translate(544 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">真实任务</text><text class="sub" x="70" y="46">执行与对账</text></g><g class="ve-n is-key" transform="translate(808 16)"><path class="sh" d="M0 8V56A70 8 0 0 0 140 56V8"/><ellipse class="sh lid" cx="70" cy="8" rx="70" ry="8"/><text x="70" y="31">可复查证据</text><text class="sub" x="70" y="52">结果与来源</text></g></svg></div>
+<figcaption>阅读结论 · Agent 的推理可以变化；任务身份、执行证据与业务判定应当持续可查。</figcaption>
+</figure>
+<div class="focus-strip" aria-label="阅读重点">
+<a href="#experience"><span>工程经验</span><b>正确拒绝，也是一种有效结果</b><small>从真实实验理解验收与证据价值</small></a>
+<a href="#architecture-map"><span>架构思考</span><b>让各层独立演进，保持事实一致</b><small>从职责、身份与合同确定边界</small></a>
+<a href="#roadmap"><span>实施规划</span><b>先交付可信历史，再补能力与恢复</b><small>每批绑定一个用户场景和验收结果</small></a>
+</div></header>
+<div class="layout"><nav aria-label="报告目录">
+<a class="nav-part" href="#part-one">第一部分 · 阅读与经验</a>
+<a href="#six-lessons">六项工程经验</a><a href="#experience">实际开发案例</a><a href="#value">C 端产品价值</a>
+<a class="nav-part" href="#part-two">第二部分 · 架构与建议</a>
+<a href="#architecture-map">总体职责图</a><a href="#ownership">业务事实归属</a><a href="#snapshot">结果快照</a><a href="#refresh">刷新协议</a><a href="#index">索引与重建</a><a href="#capability">能力适用性</a><a href="#journey">完整任务路径</a><a href="#recovery">执行与恢复</a><a href="#interaction-policy">交互与模型策略</a><a href="#modules">模块落点</a><a href="#roadmap">实施顺序与验收</a><a href="#sources">来源与版本</a>
+</nav><article>
+<section id="part-one" class="part-open">
+<p class="eyebrow">第一部分 · 文献解读、工程经验与价值</p>
+<h2>独立保存事实，让推理与执行能够分别演进</h2>
+<p>本次讨论以 Anthropic 于 2026 年 4 月 8 日发布的 <a href="https://www.anthropic.com/research/managed-agents"><i>Scaling Managed Agents: Decoupling the brain from the hands</i></a> 为主线。它是一篇工程复盘，适合学习组件边界、故障处理与长期演进方式。</p>
+<figure class="handdrawn"><button class="image-open" type="button" aria-label="放大：决策、执行与持久会话的分工"><img src="../%E9%99%84%E4%BB%B6/02%20%E6%9E%B6%E6%9E%84%E4%B8%8E%E5%B7%A5%E7%A8%8B/%E6%96%87%E7%8C%AE%E8%A7%A3%E8%AF%BB%E4%B8%8E%E5%B7%A5%E7%A8%8B%E6%9E%B6%E6%9E%84%E6%80%9D%E8%80%83/assets/literature.png" width="1536" height="1024" loading="lazy" alt="Brain 负责理解与决策，Hands 负责执行与文件，Session 保存任务事件；三者具有独立生命周期并通过稳定接口关联。"></button><figcaption>文献核心关系 · 决策、执行和持久记录分别管理，恢复时依据事件重建工作状态。图为概念归纳，箭头表示逻辑关系。 <span class="zoom-hint">点击图片可放大</span></figcaption></figure><div class="callout">
+<span class="chip">原文事实摘要</span>
+<p>文章将 session、harness、sandbox 分开；把模型上下文视为会话记录的视图；支持按需使用执行环境；隔离执行代码与凭据；以工具接口降低组件耦合；提醒旧模型所需的补偿逻辑可能妨碍新模型。</p>
+<p class="note">原文没有披露数据库品牌，不能据此判断 Anthropic 全部采用 SQLite。文中的系统效果也不等同于 EdgeStack 的实测效果。</p>
+</div>
+<p>下文的详细机制分析、失败场景和产品方案，是对这些原则的工程推导，并结合 EdgeStack 已有实现与实验记录展开。核心判断是：<b>组件能否独立恢复，取决于它们之间是否有稳定身份、明确合同和可查证的结果。</b> 单纯把代码拆成几个类或进程，不能自动得到这种能力。</p>
+<figure class="principle-figure">
+<div class="principle-row"><span class="lane-name">可演进</span><div><b>模型与策略</b><small>提示词、反思、规划</small></div><div><b>上下文视图</b><small>筛选、摘要、按需读取</small></div><div><b>执行实现</b><small>连接、容器、设备适配</small></div></div>
+<div class="principle-rule">变化前后，都通过同一组身份与合同核对</div>
+<div class="principle-row fixed"><span class="lane-name">须保留</span><div><b>用户目标与约束</b><small>本次允许做什么</small></div><div><b>任务与执行身份</b><small>对应哪一次动作</small></div><div><b>原始证据与判定</b><small>实际发生了什么</small></div></div>
+<figcaption>工程推导 · 上层策略可以变化，任务依据与事实仍然可查。图中是对 EdgeStack 的设计归纳。</figcaption>
+</figure></section>
+
+<section id="six-lessons">
+<p class="section-title">六项经验共同指向稳定边界与可验证行为</p>
+<div class="lesson-grid"><div class="insight"><p class="small-label">经验一 · 生命周期与恢复</p><p class="insight-title">聊天关闭后，任务仍应有可以追查的身份。</p><p class="landing"><b>产品落点</b>　保存执行身份，恢复时先查询 journal。</p><p class="acceptance"><b>验收方向</b>　中断后定位原任务，避免重复执行。</p><details class="lesson-detail"><summary>展开工程推导与参考经验</summary><p>对端侧产品，用户界面、管理进程、优化服务和板端进程分别具有自己的生命周期。关闭窗口不一定结束任务，SSH 中断也不说明板端进程已经停止。设计恢复逻辑时，要先确定每一层保存什么、哪一层能证明执行结束。</p><p>可以把一次任务理解为一条身份关系：session 表达用户意图，plan 冻结本次操作，job 表达调度工作，execution 指向实际执行，artifact 指向结果文件。恢复时沿这些引用查询状态；失联期间无法确认的状态继续保持未知。</p><p><b>工程价值：</b>失败可以在对应阶段处理。用户重新打开应用后，系统能够说明上次进行到哪里，并保留已完成工作的证据。</p></details><a class="next-link" href="#recovery">查看对应架构建议 →</a></div>
+<div class="insight"><p class="small-label">经验二 · 历史记录与模型上下文</p><p class="insight-title">模型可以重新理解任务，已经发生的事实应保持可查。</p><p class="landing"><b>产品落点</b>　将原始证据和模型摘要分别保存。</p><p class="acceptance"><b>验收方向</b>　换模型或重写摘要不改变验收结论。</p><details class="lesson-detail"><summary>展开工程推导与参考经验</summary><p>模型输入需要简洁，原始任务记录需要完整，这两种需求可以分别满足。给模型提供当前目标、冻结约束、最近结果和证据引用；需要分析细节时再读取对应正文。摘要丢失或重新生成，不影响原记录。</p><p>在 EdgeStack 中，“候选因为二进制与基线相同而被拒绝”应来自验收记录。模型可以解释原因、提出下一步，但换模型、压缩对话或编辑聊天摘要，都不应改写验收结论。</p><p><b>工程价值：</b>更换模型、整理历史和离线查询可以共用同一批事实。上下文长度和事实保留期限分别管理。</p></details><a class="next-link" href="#ownership">查看对应架构建议 →</a></div>
+<div class="insight"><p class="small-label">经验三 · 按需使用执行资源</p><p class="insight-title">先确认任务需要什么资源，再初始化相应环境。</p><p class="landing"><b>产品落点</b>　本地查询与显式刷新分开。</p><p class="acceptance"><b>验收方向</b>　服务离线时，历史页仍能打开。</p><details class="lesson-detail"><summary>展开工程推导与参考经验</summary><p>查找已有报告、解释拒绝原因、浏览音频，本身不需要占用板卡。若打开历史页就初始化 SSH、等待设备租约或启动优化进程，用户会为无关资源的不可用付出等待成本。</p><p>建议按功能调用建立依赖：本地历史入口只读取本地记录；明确刷新才访问来源；需要新测量时才获取设备租约。已提交的后台任务仍由正常调度与恢复逻辑处理，不能因为界面按需初始化而停止服务。</p><p><b>工程价值：</b>历史响应时间、远端连接时间、传输时间与真正的设备执行时间可以分别优化，资源也用于实际需要它的步骤。</p></details><a class="next-link" href="#interaction-policy">查看对应架构建议 →</a></div>
+<div class="insight"><p class="small-label">经验四 · 执行权限与工程判定</p><p class="insight-title">生成代码使用受限能力，业务模块掌握实际权限。</p><p class="landing"><b>产品落点</b>　让确认、租约、验收各自负责判断。</p><p class="acceptance"><b>验收方向</b>　生成代码不能自行扩大操作范围。</p><details class="lesson-detail"><summary>展开工程推导与参考经验</summary><p>模型生成的代码通常只需本次输入、一个输出目录和有限运行资源。服务密钥、设备凭据和发布确认可以由宿主工具持有，通过明确的操作接口使用。把凭据从环境变量移除只是其中一步；宿主用户权限下的进程仍可能读取其他本地文件。</p><p>权限与验收分别处理：用户确认决定允许执行什么，租约决定当前能否占用资源，冻结合同决定结果能否被采用。模型不能通过自行解释，改变这三种规则。</p><p><b>工程价值：</b>可以扩大自动化范围，同时保持操作范围可解释。现有执行器的 Docker 模式与环境白名单可继续复用，具体隔离能力按所选运行模式说明。</p></details><a class="next-link" href="#journey">查看对应架构建议 →</a></div>
+<div class="insight"><p class="small-label">经验五 · 能力接口与可替换实现</p><p class="insight-title">上层依赖明确能力，下层负责实现细节与适用条件。</p><p class="landing"><b>产品落点</b>　复用能力报告，检查当前输入是否适用。</p><p class="acceptance"><b>验收方向</b>　换 shape 或适配器后不误用旧证据。</p><details class="lesson-detail"><summary>展开工程推导与参考经验</summary><p>上层应能表达“提交受监督的执行”“查询原执行”“读取已保存结果”，而不必知道内部是 SSH、容器还是另一种设备连接。接口的价值来自稳定语义，包括身份、超时、取消、错误以及结果来源。</p><p>能力也不能压缩成“支持优化”一个布尔值。需要区分历史验证、当前输入适用性、此刻可达性和执行授权。例如旧 shape 的验证通过，不会自动覆盖新 shape；设备离线也不会把历史验证改成不支持。</p><p><b>工程价值：</b>接入新设备或更换执行方式时，上层工作流仍可复用；用户能知道缺少哪项条件。第二部分将沿已有 CapabilityView 与准入检查补齐这一点。</p></details><a class="next-link" href="#capability">查看对应架构建议 →</a></div>
+<div class="insight"><p class="small-label">经验六 · 模型策略与持续评估</p><p class="insight-title">固定业务合同，持续检验规划、反思和工具使用策略。</p><p class="landing"><b>产品落点</b>　固定任务与合同，再比较模型策略。</p><p class="acceptance"><b>验收方向</b>　质量、调用量、耗时与人工介入一起衡量。</p><details class="lesson-detail"><summary>展开工程推导与参考经验</summary><p>模型升级后，已有提示词、反思轮次和工具拆分方式需要重新评估。设计时把这些策略与设备执行、验收规则分离，就能在相同任务和预算下比较不同策略。</p><p>评估不能只看是否生成代码。应同时记录任务完成、正确拒绝、人工介入、模型调用、token 和耗时。网络失败先处理传输；结构化输出失败先处理格式；候选质量问题再进入内容修正。不同失败不必触发相同的反思流程。</p><p><b>工程价值：</b>保留有效的复杂度，移除已经不再有用的补偿。多 Agent 可以并行读代码和分析结果，正式板卡测量仍遵守资源隔离与租约。</p></details><a class="next-link" href="#interaction-policy">查看对应架构建议 →</a></div>
+</div></section>
+
+<section id="experience">
+<p class="section-title">已有实验说明：工程价值包含正确拒绝与证据复用</p>
+<p>以下案例来自 2026 年 11 月 15 日的固定 Omni / MNN 流程验证，作为既有经验使用。它们说明当时的实验行为，不自动构成后续重构版本的真机验收。</p>
+<figure>
+<div class="plain-steps">
+<div><span class="chip ok">执行完成</span><p><b>三组配对运行</b></p><small>baseline 与 candidate 共六次整模型执行，均成功并确认停止。</small></div>
+<div><span class="chip">证据成立</span><p><b>调用与身份可核对</b></p><small>运行、原生种子、候选调用、报告与服务读回相互关联。</small></div>
+<div><span class="chip warn">未获采用</span><p><b>FLOW / IDENTITY</b></p><small>流程用途及与基线相同的 program binary 不满足正式采用条件。</small></div>
+</div>
+<figcaption>图 1 · 执行成功与候选采用是独立判定。正确拒绝避免把一次流程验证误报为性能改进。</figcaption>
+</figure>
+<p><b>可保留的经验：</b>对用户有用的结果不止“优化成功”。一次失败或拒绝，只要说明目标、证据、原因和下一步条件，也能减少重复试错。历史入口应直接呈现这些业务原因。</p>
+<div class="two-col">
+<div><span class="chip">案例 B · 报告修正</span><p>首次提交因报告字段与 Schema 不一致被拒绝。修正合同后，复用同一批运行和证据重新提交，保留原测量窗口，无需重复六次板端运行。</p><small>启发：把实际执行、报告生成、提交回执分成可独立重试的阶段。保留失败回执与新报告之间的关联。</small></div>
+<div><span class="chip">案例 C · 传输缓存</span><p>报告记录重复权重传输占用了明显的准备时间。按内容摘要缓存权重后，热请求减少了重复传输，并保留逐请求摘要校验。</p><small>启发：分别测量准备、传输、执行和报告耗时。搜索周转更快与 kernel 本身更快是不同结果。</small></div>
+</div>
+<p class="note">证据：<a href="https://github.com/Nuyoah003/EdgeStack/blob/9de01d69f429cf3fbc1f91b20ef558bc9d293581/docs/kernel_optimizer/experiments/2026-11-15-agentdp/experiment_report.md">当次实验报告</a> · <a href="https://github.com/Nuyoah003/EdgeStack/blob/9de01d69f429cf3fbc1f91b20ef558bc9d293581/docs/kernel_optimizer/experiments/2026-11-15-agentdp/S5/acceptance.json">S5 原始验收</a>。正式采用仍需要有效改进候选及相应验收；本次报告不新增实验结论。</p>
+</section>
+
+<section id="value">
+<p class="section-title">对 C 端产品，可信体验来自明确状态与少做无效工作</p>
+<div class="ve-table"><table><thead><tr><th>工程原则</th><th>用户体验</th><th>可检查的产品结果</th></tr></thead><tbody>
+<tr><td>任务与聊天分别保存</td><td>重新打开后仍能找到任务</td><td>原 execution 可查，未重复提交同一动作</td></tr>
+<tr><td>结果归档带来源与时间</td><td>离线也能理解旧结果</td><td>展示最近成功取回时间，刷新失败保留旧结果</td></tr>
+<tr><td>工程判定保持独立</td><td>清楚知道为什么未采用</td><td>原拒绝原因和证据可打开，不依赖聊天措辞</td></tr>
+<tr><td>能力证据有适用范围</td><td>知道新任务缺哪项条件</td><td>换输入或适配器后重新计算适用性</td></tr>
+<tr><td>按阶段恢复与重试</td><td>中断后减少无谓等待</td><td>文件重取不重跑推理，报告重提复用有效证据</td></tr>
+<tr><td>模型策略可以比较</td><td>在相同质量下减少成本</td><td>比较完整任务质量、调用量、耗时和人工介入</td></tr>
+</tbody></table></div>
+<p>SQLite 适合当前本地产品的状态与元数据管理。业务范围和并发压力决定后续存储选择；当下可以先保持 SQLite 与文件布局，把状态归属和读取协议做清楚。云端托管服务的组织方式无需直接复制到桌面产品。</p>
+</section>
+
+<section id="part-two" class="part-open">
+<p class="eyebrow">第二部分 · EdgeStack 工程建议与架构思考</p>
+<h2>沿现有实现补齐历史、能力、恢复与验收的关联</h2>
+<p>产品目标是让用户通过统一入口表达需求，在真实设备上完成部署、评估与优化，并保留可解释的结果。当前建议保持本地 SQLite + 文件产物，继续使用现有计划、确认、设备控制和优化服务。</p>
+<p><b>统一原则：</b>原模块写业务事实；快照保存有效观测；索引定位证据；模型解释和规划；实际执行重新核对当前条件。</p>
+<div class="callout"><span class="chip">本方案的实施边界</span><p>以下是架构与实现规划。已结合源码核对现状，尚未修改 EdgeStack 产品、迁移数据库或运行新的板端实验。源码基线固定为 <code>9003246</code>，避免把规划写成已完成能力。</p></div>
+</section>
+
+<section id="architecture-map">
+<p class="section-title">每一层负责一个稳定问题，沿引用组合成任务视图</p>
+<figure class="handdrawn"><button class="image-open" type="button" aria-label="放大：EdgeStack 六个逻辑职责及其调用和证据流向"><img src="../%E9%99%84%E4%BB%B6/02%20%E6%9E%B6%E6%9E%84%E4%B8%8E%E5%B7%A5%E7%A8%8B/%E6%96%87%E7%8C%AE%E8%A7%A3%E8%AF%BB%E4%B8%8E%E5%B7%A5%E7%A8%8B%E6%9E%B6%E6%9E%84%E6%80%9D%E8%80%83/assets/architecture.png" width="1536" height="1024" loading="lazy" alt="EdgeStack 六个逻辑职责及其调用和证据流向"></button><figcaption>产品架构 · 上层提出与确认计划，执行层记录结果，历史层按引用提供证据。这是逻辑职责图，无需按图拆成微服务。 <span class="zoom-hint">点击图片可放大</span></figcaption></figure>
+<p>长期稳定的接口包括任务身份、能力条件、执行提交与查询、结果引用、验收合同和发布计划。提示词、模型、摘要生成、索引结构与传输实现可以分别演进。</p>
+<p>框架内置模型级 Agent 包在基线版本中已改名为 <code>leka_model</code>，与下游 kernel 级 LEKA 保持区分。近期规划沿现有优化服务和下游搜索链推进；模型选型、异构分工与固定引擎 kernel 搜索分别记录自己的输入和完成条件。</p>
+</section>
+<section id="ownership">
+<p class="section-title">事实的所有者决定谁能修改结论。</p>
+<p>Agent 负责理解需求与解释证据；设备、优化和发布模块分别写入自己负责的事实。历史入口把这些事实组织成可阅读的任务视图。本文的新增设计均为建议，未实现或部署。</p>
+<figure class="handdrawn"><button class="image-open" type="button" aria-label="放大：业务原记录、结果快照和查询索引的派生与读取关系"><img src="../%E9%99%84%E4%BB%B6/02%20%E6%9E%B6%E6%9E%84%E4%B8%8E%E5%B7%A5%E7%A8%8B/%E6%96%87%E7%8C%AE%E8%A7%A3%E8%AF%BB%E4%B8%8E%E5%B7%A5%E7%A8%8B%E6%9E%B6%E6%9E%84%E6%80%9D%E8%80%83/assets/provenance.png" width="1536" height="1024" loading="lazy" alt="业务原记录、结果快照和查询索引的派生与读取关系"></button><figcaption>数据归属 · 快照保存取回时的观测，索引负责定位。现有本地业务记录也可以直接建立索引，无需全部复制为快照。 <span class="zoom-hint">点击图片可放大</span></figcaption></figure>
+<div class="ve-table"><table>
+<thead><tr><th>问题</th><th>负责回答的来源</th><th>历史入口如何处理</th></tr></thead>
+<tbody>
+<tr><td>用户提交了什么、调度到了哪一步</td><td>设备 jobs、优化 plans、发布 plans</td><td>读取原记录，保留会话与操作身份</td></tr>
+<tr><td>板端进程实际是否完成</td><td>执行 journal；由执行模块完成对账</td><td>展示最近确认状态；未知状态保持未知</td></tr>
+<tr><td>候选是否被优化服务接受</td><td>优化服务的候选与验收报告</td><td>离线显示取回时的记录；执行相关判断重新核对</td></tr>
+<tr><td>本地有哪些文件、能否打开</td><td>本地文件与经过校验的产物清单</td><td>单独表达文件是否已保存或缺失</td></tr>
+<tr><td>设备目前使用哪个发布版本</td><td>发布控制与板端 generation / 状态</td><td>区分历史发布记录与当前设备状态</td></tr>
+</tbody></table></div>
+<p class="note">相互冲突的来源不按“谁的时间更晚”自动合并。应把差异交给所属业务模块对账，再更新其原记录。</p>
+</section><section id="snapshot">
+<p class="section-title">快照记录一次有效观测，并保留它的适用范围。</p><p class="decision-line"><span>保留结果</span><strong>快照是用户的结果归档；索引才是可以随时重建的查询副本。</strong></p>
+<p>“来源摘要”包含来源身份与内容哈希。模型生成的文字摘要单独作为解释，不能替换原始结果正文。小型 JSON 正文直接存入 SQLite；WAV、模型、张量和大型 trace 沿用文件与产物清单。</p>
+<figure>
+<div class="record-grid">
+<div><span class="chip">身份</span><p><code>source_id + entity_kind + entity_id</code></p><small>同名 job 在不同优化服务中属于不同实体；job、results、candidate 各有类型。</small></div>
+<div><span class="chip">来源版本</span><p><code>source_version / ordered_revision</code></p><small>服务提供时才填写。ETag 是不透明版本标识，不能当作大小排序依据。</small></div>
+<div><span class="chip">时间</span><p><code>source_updated_at / fetched_at</code></p><small>源更新时间与本机取回时间分别保存；不比较跨机器时钟决定新旧。</small></div>
+<div><span class="chip">内容与绑定</span><p><code>payload_sha256 / binding_json</code></p><small>绑定 job、candidate、report 和已有部署摘要；哈希证明内容一致，不证明业务正确。</small></div>
+</div>
+<figcaption>图 4 · 同一份快照同时回答“来自哪里、看到了什么、何时取回、关联哪项工作”。</figcaption>
+</figure>
+<p>来源身份优先使用优化服务持久保存的 <code>service_instance_id</code>，并结合账户或工作空间范围。该字段是建议增量，当前不能假定已有。过渡期使用本地持久 <code>source_id</code>，在连接目标被替换时明确建立新来源。仅用 URL 无法可靠识别同地址换库。</p>
+<p>建议界面文案：“最近取回于 14:30，服务标注更新于 14:28；当前未刷新”。这些时间是说明性示例。跨多个接口取回 job、results、candidate 时，各自保留快照引用与观测时间；绑定一致也不等于它们是同一个服务端事务快照。</p>
+<div class="ve-table"><table>
+<thead><tr><th>本地表（建议）</th><th>保存内容</th><th>保留规则</th></tr></thead>
+<tbody>
+<tr><td><code>result_snapshots</code></td><td>通过结构与身份校验的原结果、版本、哈希、取回时间</td><td>业务结果归档；纳入备份。被报告或发布引用的版本保留</td></tr>
+<tr><td><code>sync_heads</code></td><td>每个实体的当前有效快照指针、刷新代数、最近成功与失败</td><td>失败不清空已有有效指针</td></tr>
+<tr><td><code>history_index</code></td><td>列表搜索需要的摘要与来源引用</td><td>可重建；不能充当发布或验收的判断来源</td></tr>
+</tbody></table></div>
+<p>三张表可以先放在同一个 <code>history.sqlite3</code> 中。因此，“清理索引”只能重建索引表，不能删除整个文件。现有 jobs、plans 和 release registry 保留原位。</p>
+<details><summary>查看 SQL 设计草案与字段含义</summary><p>该 SQL 只描述新历史存储，未执行产品迁移。已在内存 SQLite 中检查建表语法与外键启用；没有验证产品运行行为。时间建议使用带时区的 UTC 文本。内容哈希使用现有 canonical JSON 规则并记录版本。</p><pre><code>-- EdgeStack 本地结果归档与查询索引：设计草案，未应用到产品数据库。
+-- 现有 jobs / plans / release registry 继续负责各自业务状态。
+-- source_id 是持久数据源命名空间，不是 URL 或 API key。
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE result_snapshots (
+    snapshot_id TEXT PRIMARY KEY,
+    source_id TEXT NOT NULL,
+    entity_kind TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    fetch_generation INTEGER NOT NULL CHECK(fetch_generation &gt;= 1),
+    source_version TEXT,
+    ordered_revision INTEGER,
+    source_updated_at TEXT,
+    fetch_started_at TEXT NOT NULL,
+    fetched_at TEXT NOT NULL,
+    payload_schema TEXT NOT NULL,
+    canonical_version TEXT NOT NULL,
+    payload_sha256 TEXT NOT NULL CHECK(length(payload_sha256) = 64),
+    payload_json TEXT NOT NULL CHECK(json_valid(payload_json)),
+    binding_json TEXT NOT NULL DEFAULT &#x27;{}&#x27; CHECK(json_valid(binding_json)),
+    UNIQUE(snapshot_id, source_id, entity_kind, entity_id)
+);
+
+CREATE TABLE sync_heads (
+    source_id TEXT NOT NULL,
+    entity_kind TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    head_snapshot_id TEXT,
+    generation INTEGER NOT NULL DEFAULT 0 CHECK(generation &gt;= 0),
+    last_attempt_at TEXT,
+    last_success_at TEXT,
+    last_error_code TEXT,
+    deleted_at TEXT,
+    PRIMARY KEY(source_id, entity_kind, entity_id),
+    FOREIGN KEY(head_snapshot_id, source_id, entity_kind, entity_id)
+        REFERENCES result_snapshots(snapshot_id, source_id, entity_kind, entity_id)
+);
+
+CREATE TABLE history_index (
+    source_id TEXT NOT NULL,
+    entity_kind TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    source_ref TEXT NOT NULL,
+    source_digest TEXT NOT NULL,
+    snapshot_id TEXT,
+    session_id TEXT,
+    device_id TEXT,
+    title TEXT NOT NULL,
+    execution_status TEXT,
+    artifact_status TEXT,
+    acceptance_status TEXT,
+    source_updated_at TEXT,
+    observed_at TEXT,
+    indexed_at TEXT NOT NULL,
+    index_schema_version INTEGER NOT NULL,
+    PRIMARY KEY(source_id, entity_kind, entity_id)
+);
+CREATE INDEX history_by_session ON history_index(session_id, observed_at);
+CREATE INDEX history_by_device ON history_index(device_id, observed_at);
+</code></pre><p class="note">完整草案嵌入本文件，便于离线阅读；实际迁移需结合产品连接管理和版本升级实现。</p></details>
+</section><section id="refresh">
+<p class="section-title">刷新成功才推进当前快照，刷新失败只更新刷新状态。</p><p class="decision-line"><span>刷新规则</span><strong>成功且有效才推进快照；刷新失败保留旧结果，并单独显示错误与时间。</strong></p>
+<figure class="ve-steps">
+<div class="frame"><svg class="ve-svg ve-flow" style="--min: 827px; --max: 1253px" viewBox="0 0 964 216" role="img" aria-label="刷新先登记请求代数，事务外读取服务，校验后在短事务内保存快照和指针，最后更新可重建索引。"><g><path class="ve-e" data-s="2" pathLength="1" d="M156 48H280"/><text class="ve-el" data-s="2" x="218" y="39">提交请求</text></g><g><path class="ve-e" data-s="3" pathLength="1" d="M420 48H544"/><text class="ve-el" data-s="3" x="482" y="39">响应</text></g><g><path class="ve-e is-hot" data-s="4" pathLength="1" d="M614 80V136"/><text class="ve-el r" data-s="4" x="622" y="113">提交</text></g><g><path class="ve-e" data-s="5" pathLength="1" d="M544 168H420"/><text class="ve-el" data-s="5" x="482" y="159">派生</text></g><g><path class="ve-e" data-s="6" pathLength="1" d="M684 48H808"/><text class="ve-el" data-s="6" x="746" y="39">失败</text></g><circle class="ve-tok" data-s="2" r="5" style="offset-path: path('M156 48H280')"/><circle class="ve-tok" data-s="3" r="5" style="offset-path: path('M420 48H544')"/><circle class="ve-tok" data-s="4" r="5" style="offset-path: path('M614 80V136')"/><circle class="ve-tok" data-s="5" r="5" style="offset-path: path('M544 168H420')"/><circle class="ve-tok" data-s="6" r="5" style="offset-path: path('M684 48H808')"/><g class="ve-n" data-s="0 1" transform="translate(16 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">请求刷新</text><text class="sub" x="70" y="46">登记 generation</text></g><g class="ve-n" data-s="0 2" transform="translate(280 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">读取来源</text><text class="sub" x="70" y="46">事务外执行 HTTP</text></g><g class="ve-n" data-s="0 3" transform="translate(544 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">校验响应</text><text class="sub" x="70" y="46">结构、身份、版本</text></g><g class="ve-n" data-s="0 5" transform="translate(280 136)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">更新索引</text><text class="sub" x="70" y="46">失败可重建</text></g><g class="ve-n" data-s="0 4" transform="translate(544 136)"><path class="sh" d="M0 8V56A70 8 0 0 0 140 56V8"/><ellipse class="sh lid" cx="70" cy="8" rx="70" ry="8"/><text x="70" y="31">正文与指针</text><text class="sub" x="70" y="52">同一 SQLite 事务</text></g><g class="ve-n" data-s="0 6" transform="translate(808 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">刷新失败</text><text class="sub" x="70" y="46">保留已有结果</text></g></svg></div>
+<div class="ve-player"><ol class="ve-cap">
+<li data-n="1/6">短事务登记本次刷新代数；同一实体的并发刷新尽量合并。</li>
+<li data-n="2/6">关闭写事务后请求服务；等待网络期间不持有 SQLite 写锁。</li>
+<li data-n="3/6">核对来源、实体、响应结构和绑定；不把截断摘要归档成完整结果。</li>
+<li data-n="4/6">仅当前 generation 的有效响应推进指针；正文与指针一并提交。</li>
+<li data-n="5/6">提交成功后更新查询索引并通知界面；索引失败不撤销已保存的结果。</li>
+<li data-n="6/6">另一条分支：刷新失败只记录错误；原结果与最近成功取回时间保持不变。</li>
+</ol><button data-go="-1" aria-label="上一步">←</button><button data-play>播放</button><input type="range" min="1" max="6" value="6" aria-label="刷新步骤"><button data-go="1" aria-label="下一步">→</button></div>
+<figcaption>图 5 · 设计流程演示，非实际运行记录；最后一步展示失败分支。</figcaption>
+</figure>
+<p>本地 <code>generation</code> 只解决迟到响应覆盖问题。成功与失败更新都必须匹配当前代数，且记录未被用户删除。若服务提供明确的单调版本，再检查服务版本是否倒退；没有这种版本时，只能称为“最近成功观测”，不能保证服务端全局最新。不能按状态名称排序，完成后的报告仍可能被补充或修订。</p>
+<p>下载大文件时先写临时文件，校验大小与哈希，再原子改名，最后登记可用。文件系统与 SQLite 不共享一个事务：崩溃可能留下尚未登记的完整文件，恢复时检查并补登记或清理；数据库不能提前宣布文件可用。</p>
+<details><summary>应覆盖的失败情景</summary><ul>
+<li>先发请求后返回：旧 generation 不能覆盖当前指针。</li>
+<li>同一 generation 的响应结构不合法：保留上次有效结果。</li>
+<li>服务返回 404：记录该来源当前不可见，不自动删除本地历史；删除、权限变化和临时异常需要区分。</li>
+<li>正文相同：可复用当前快照，更新最近成功核对时间；若来源版本变化且需要审计，保存新的观测。</li>
+<li>保存正文和指针后进程退出：索引可以稍后重建；详情应仍能读取已提交的快照。</li>
+<li>作业“完成”但文件未取回：执行、产物可用性与验收状态分别展示。</li>
+</ul></details>
+</section><section id="index">
+<p class="section-title">索引负责定位；详情读取它指向的真实记录。</p><p class="decision-line"><span>索引边界</span><strong>列表可以短暂滞后；详情读取原记录。清理索引不能删除用户证据。</strong></p>
+<figure>
+<div class="frame"><svg class="ve-svg ve-flow" style="--min: 600px; --max: 910px" viewBox="0 0 700 216" role="img" aria-label="搜索通过索引定位实体，详情校验来源摘要，读取原记录或指定快照，模型只解释已定位证据。"><g><path class="ve-e" d="M156 48H280"/><text class="ve-el" x="218" y="39">筛选</text></g><g><path class="ve-e is-hot" d="M420 48H544"/><text class="ve-el" x="482" y="39">定位并核对</text></g><g><path class="ve-e" d="M614 80V136"/><text class="ve-el r" x="622" y="113">正文</text></g><g class="ve-n" transform="translate(16 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">搜索</text><text class="sub" x="70" y="46">设备、时间、状态</text></g><g class="ve-n" transform="translate(280 16)"><path class="sh" d="M0 8V56A70 8 0 0 0 140 56V8"/><ellipse class="sh lid" cx="70" cy="8" rx="70" ry="8"/><text x="70" y="31">索引命中</text><text class="sub" x="70" y="52">来源与摘要</text></g><g class="ve-n is-key" transform="translate(544 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">读取详情</text><text class="sub" x="70" y="46">原记录或指定快照</text></g><g class="ve-n" transform="translate(544 136)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">模型解释</text><text class="sub" x="70" y="46">附可打开的证据</text></g></svg></div>
+<figcaption>图 6 · 索引中的状态是展示用副本；详情、验收和发布分别回到相应来源。</figcaption>
+</figure>
+<p>初版直接读取现有存储即可。只有跨来源列表确实需要统一搜索或性能出现问题时，启用 <code>history_index</code>。新建的本地结果快照则从一开始保存，保障离线结果可用。</p>
+<p>索引字段包括实体身份、会话、设备、标题、三个独立状态、来源引用、来源摘要和索引时间。搜索按精确身份和筛选条件定位；同名候选存在歧义时返回列表。模型解释保存到现有会话记录，并关联所用快照，不回写验收结论。</p><p>查看任务当前保存的结果时读取 head；打开旧报告的证据时读取其固定 snapshot_id。后续刷新不能改变旧报告当时引用的正文。</p>
+<ol class="steps-list">
+<li><b>构建暂存索引。</b> 枚举本地原记录和保留快照，读取每条的来源摘要。重建不连接板卡，也不要求优化服务在线。</li>
+<li><b>保留并处理变动。</b> 原模块提交后通知索引器，通知只用于加速；启动扫描和定期核对补上丢失通知。重建期间发生的更新再次投影。</li>
+<li><b>验证再切换。</b> 必需来源读取成功、引用与去重检查完成后，短事务替换索引。重建失败继续使用原索引。</li>
+<li><b>详情始终核对来源。</b> 列表可以短暂滞后；详情读取原记录或当前快照，发现摘要变化后修正派生项。</li>
+</ol>
+<p>某个数据库打不开不能当作“所有记录已删除”。部分来源不可读时保留原索引并说明范围不完整。用户明确删除本地历史时，先递增 generation 并在 sync_heads 保存 deleted_at，再按选定范围清除快照、产物与索引；删除快照前在同一事务中清空 head 指针。重建和迟到刷新都遵守删除标记，恢复需要明确的恢复操作。原业务记录的删除继续交给所属模块；单独删索引行会在重建后重新出现。被保留发布包引用的证据应先说明影响，不能随普通索引清理移除。</p>
+<div class="record-grid">
+<div><span class="chip ok">备份</span><p>原业务数据库、会话、保留快照、产物清单与必要文件</p><small>保存来源身份与软件/结构版本。在线 SQLite 使用受支持的备份方式。</small></div>
+<div><span class="chip">重建</span><p>搜索索引、可再次生成的展示摘要</p><small>索引重建不重跑实验，也不重新执行发布。</small></div>
+</div>
+</section><section id="capability">
+<p class="section-title">复用现有能力检查，补上证据对本次任务是否适用。</p><p class="decision-line"><span>能力判断</span><strong>“曾经验证过”与“本次适用”分别回答；离线不等于不支持。</strong></p>
+<p>当前优化服务已经有 <code>CapabilityView</code>、<code>check_eligibility</code> 和 MNN 合同检查。建议完善已有链路。设备连接插件只声明传输能力；引擎与工作负载条件由原适配器和准入检查负责。</p>
+<figure>
+<div class="frame"><svg class="ve-svg ve-flow" style="--min: 600px; --max: 910px" viewBox="0 0 700 336" role="img" aria-label="设备传输声明、优化能力报告与输入合同进入现有准入检查，得到当前任务是否适用及原因；随后独立核对权限和资源。"><g><path class="ve-e" d="M156 168H280"/><text class="ve-el" x="218" y="159">操作</text></g><g><path class="ve-e" d="M350 80V136"/><text class="ve-el r" x="358" y="113">证据</text></g><g><path class="ve-e" d="M544 168H420"/><text class="ve-el" x="482" y="159">条件</text></g><g><path class="ve-e is-hot" d="M350 200V256"/><text class="ve-el r" x="358" y="233">核对</text></g><g class="ve-n" transform="translate(16 136)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">DeviceLink</text><text class="sub" x="70" y="46">传输与监测</text></g><g class="ve-n" transform="translate(280 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">CapabilityView</text><text class="sub" x="70" y="46">实测报告</text></g><g class="ve-n" transform="translate(544 136)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">本次输入合同</text><text class="sub" x="70" y="46">输入与 ABI</text></g><g class="ve-n is-key" transform="translate(280 136)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">适用性判断</text><text class="sub" x="70" y="46">既有准入检查</text></g><g class="ve-n" transform="translate(280 256)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">执行前核对</text><text class="sub" x="70" y="46">授权与租约</text></g></svg></div>
+<figcaption>图 7 · 已验证的历史能力、当前输入是否适用，以及能否立即执行，是不同问题。</figcaption>
+</figure>
+<figure class="questions-figure"><div class="question-grid">
+<div><span>证据</span><b>曾验证过吗？</b><small>报告与验证范围</small></div><div><span>适用性</span><b>适合本次输入吗？</b><small>shape / dtype / 版本</small></div><div><span>可达性</span><b>此刻能连接吗？</b><small>当前检查结果</small></div><div><span>授权</span><b>允许现在执行吗？</b><small>确认与资源租约</small></div>
+</div><figcaption>能力解释 · 四个问题分别判断，避免压缩为单一的“支持优化”。</figcaption></figure><div class="ve-table"><table>
+<thead><tr><th>维度</th><th>回答的问题</th><th>建议表达</th></tr></thead>
+<tbody>
+<tr><td>能力证据</td><td>什么条件下曾经验证通过</td><td>保留现有 verified / unknown / unsupported 与 evidence_ref</td></tr>
+<tr><td>本次适用性</td><td>当前输入与环境是否落在验证范围内</td><td>适用 / 需要补测 / 不适用 + 原因</td></tr>
+<tr><td>可达性</td><td>此刻能否连接</td><td>在线 / 不可达 / 尚未刷新 + 检查时间</td></tr>
+<tr><td>资源与授权</td><td>当前能否占用，以及用户允许了什么</td><td>租约状态与具体确认计划分别读取</td></tr>
+</tbody></table></div>
+<p>源码中，<code>CapabilityView.aspects()</code> 按设备、后端、引擎版本和适配器匹配报告，返回 <code>verified_scope</code>；对应的 roundtrip 准入分支依据 verified 给出 ready。建议在现有检查中补充报告范围与当前 region / bucket 的匹配，并继续调用已有 MNN shape、布局与 ABI 校验。这里是针对这条证据复用路径的静态设计建议，不代表完整运行链已被判定为错误。</p>
+<p>范围至少包括适配器实现版本或摘要、引擎与驱动身份、dtype、布局、shape/bucket 和报告声明的适用条件。范围缺失时，当前任务的适用性保持待确认。断网不能把历史 verified 改写为 unsupported；更换 shape 也不能自动继承旧结论。</p>
+<details><summary>建议的对外解释结构</summary><pre><code>{
+  "verification": "verified",
+  "evidence_ref": "capability-report:example",
+  "applicability": "needs_probe",
+  "reason_codes": ["INPUT_BUCKET_OUTSIDE_VERIFIED_SCOPE"],
+  "reachability": "not_refreshed",
+  "authorization": "plan_not_confirmed"
+}</code></pre><p>这是建议结构示例，不是当前接口响应。模型可以解释原因；最终准入仍由既有代码计算。不能把这些维度压缩为 supports_optimization 一个布尔值。</p></details>
+</section><section id="journey">
+<p class="section-title">历史可离线解释，新的动作使用当前事实。</p>
+<figure class="handdrawn"><button class="image-open" type="button" aria-label="放大：从表达目标、形成计划、确认执行，到真实运行、核对验收与保存证据"><img src="../%E9%99%84%E4%BB%B6/02%20%E6%9E%B6%E6%9E%84%E4%B8%8E%E5%B7%A5%E7%A8%8B/%E6%96%87%E7%8C%AE%E8%A7%A3%E8%AF%BB%E4%B8%8E%E5%B7%A5%E7%A8%8B%E6%9E%B6%E6%9E%84%E6%80%9D%E8%80%83/assets/workflow.png" width="1536" height="1024" loading="lazy" alt="从表达目标、形成计划、确认执行，到真实运行、核对验收与保存证据"></button><figcaption>任务流程 · 已确认的动作进入执行；验收通过和未采用都需要保留证据。发布另行核对当前条件。 <span class="zoom-hint">点击图片可放大</span></figcaption></figure><details><summary>展开各阶段的具体职责</summary>
+<div class="journey">
+<div><b>查旧结果</b><p>本地快照 + 原拒绝原因</p><small>显示来源和取回时间</small></div>
+<div><b>形成新计划</b><p>原任务作为参考，新计划有自己的身份</p><small>冻结输入、预算与允许变化</small></div>
+<div><b>解释条件</b><p>已有能力检查 + 验证范围匹配</p><small>指出缺少的证据或条件</small></div>
+<div><b>确认与执行</b><p>既有确认入口 + BoardSession</p><small>运行前记录 execution 引用</small></div>
+<div><b>验收与归档</b><p>服务判定 → 保存本地观测</p><small>执行、文件、验收分别记录</small></div>
+<div><b>发布</b><p>实时复核 accepted 与板端 generation</p><small>旧快照不能代替本次发布检查</small></div>
+</div>
+
+</details>
+<p>已有 <code>ReleaseRegistry._accepted()</code> 会向优化服务核对候选、报告、LEKA 搜索身份和包内摘要；<code>ReleaseControl.confirm()</code> 再核对设备当前代数与计划。应保留这条路径。服务离线时可以读旧 accepted 记录，但不能据此宣布当前发布条件满足。</p>
+<p>能力快照同样属于历史观测。选择方案可以参考它；确认执行时需要重新检查相关的输入与环境身份。固定输入和环境摘要比统一的“过若干分钟失效”更适合判断能力证据是否仍适用。</p>
+</section>
+<section id="recovery">
+<p class="section-title">恢复先核对已发生的动作，再决定下一步</p><p class="decision-line"><span>恢复原则</span><strong>文件取回失败只重取文件；报告提交失败先查回执；未知执行先对账。</strong></p><figure class="handdrawn"><button class="image-open" type="button" aria-label="放大：连接中断后先查询原执行，再按证据恢复对应阶段"><img src="../%E9%99%84%E4%BB%B6/02%20%E6%9E%B6%E6%9E%84%E4%B8%8E%E5%B7%A5%E7%A8%8B/%E6%96%87%E7%8C%AE%E8%A7%A3%E8%AF%BB%E4%B8%8E%E5%B7%A5%E7%A8%8B%E6%9E%B6%E6%9E%84%E6%80%9D%E8%80%83/assets/recovery.png" width="1536" height="1024" loading="lazy" alt="连接中断后先查询原执行，再按证据恢复对应阶段"></button><figcaption>恢复关系 · 网络中断只说明通信失败。先核对原执行和产物，再决定等待、停止、取回或重提报告。 <span class="zoom-hint">点击图片可放大</span></figcaption></figure>
+<p>目前 <code>BoardSession.run()</code> 已支持 <code>on_update</code>。建议补齐回归调用方的持久化：执行前保存 execution 引用与 journal 位置，运行中保存阶段更新，结束后保存停止证明与产物引用。普通 JobManager 的执行更新模式可以复用。</p>
+<div class="ve-table"><table><thead><tr><th>中断发生在哪一步</th><th>恢复时先检查什么</th><th>允许继续的动作</th></tr></thead><tbody>
+<tr><td>提交后没有收到回复</td><td>已有幂等身份、远端 execution 与 journal</td><td>查询原执行；查清前不创建重复动作</td></tr>
+<tr><td>板端仍运行</td><td>进程、租约、超时与停止规则</td><td>按既有规则继续等待或停止并确认</td></tr>
+<tr><td>执行结束，文件未保存</td><td>结束状态与产物清单、文件摘要</td><td>只取回缺失文件，不重跑推理</td></tr>
+<tr><td>报告生成或提交失败</td><td>原始证据完整性、冻结合同、服务回执</td><td>修正报告或查询提交结果；保留报告版本关系</td></tr>
+<tr><td>性能测量中途退出</td><td>已完成配对、测量窗口、环境条件</td><td>保留有效证据；新测量重新建立合法窗口</td></tr>
+</tbody></table></div>
+<p>恢复业务状态不代表可以任意拼接性能数据。是否复用某一组测量，仍由冻结合同判断。用户明确提出新一轮实验时创建新任务身份；相同参数不能自动吞掉这个新意图。</p>
+<p class="note">源码：<a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/agentdp-framework/agentdp/device_control/board.py#L131">BoardSession 更新回调</a> · <a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/agentdp-framework/agentdp/optimizer_bridge/regression.py#L548">回归调用方</a> · <a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/agentdp-framework/agentdp/device_control/jobs.py#L348">JobManager 执行更新</a>。</p>
+</section>
+
+<section id="interaction-policy">
+<p class="section-title">交互快速响应，后台任务与执行规则持续生效</p>
+<div class="two-col">
+<div><span class="chip">查询路径</span><p>先读本地索引与证据，必要时调用模型解释；明确刷新才访问服务。历史页不等待设备连接或租约。</p><small>检查指标：本地首屏耗时、历史查询耗时、离线可打开的有效结果比例。</small></div>
+<div><span class="chip">执行路径</span><p>计划确认后获取相应资源，执行前核对能力和输入，运行中持久保存身份。后台调度与恢复独立于历史页初始化。</p><small>检查指标：有效任务完成、重复执行、中断后可对账、产物取回和正确验收。</small></div>
+</div>
+<p>复用现有模型 Usage 记录，为传输重试、格式修复、方案反思分别计量。先在固定的小型任务集比较策略，再调整默认调用轮次；同时观察有效拒绝与人工介入，不能只追求少调用。</p>
+<p>生成代码的运行模式要明确。现有 PythonExecutor 已有环境白名单与 Docker 模式；普通 subprocess 具有宿主用户权限，不能当作完整文件访问隔离。隔离完善的目标是：凭据由宿主工具管理；在受限制的运行环境中，生成代码仅能访问本次允许的输入与输出位置。</p>
+<p class="note">源码：<a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/agentdp-framework/agentdp/core/reflexion.py#L65">反思与重试</a> · <a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/agentdp-framework/agentdp/tools/python_executor.py#L88">执行模式</a>。上述隔离完善与结果、能力工作可以并行，作为相应自动执行功能开放的前提。</p>
+</section>
+<section id="modules">
+<p class="section-title">新增历史模块，继续沿用现有控制与判定模块。</p>
+<div class="ve-table"><table>
+<thead><tr><th>模块</th><th>职责与接口</th><th>具体落点</th></tr></thead>
+<tbody>
+<tr><td>历史查询（建议新增）</td><td>search、get_evidence、read_cached_artifact；默认只读本地</td><td>内部读取 SessionStore、JobManager、OptimizationPlans、ReleaseRegistry；先用明确的内部适配，不做通用插件平台</td></tr>
+<tr><td>结果归档（建议新增）</td><td>refresh_result；来源校验、并发合并、快照与指针提交</td><td>复用 OptimizerClient；同一模块管理读取与显式刷新语义</td></tr>
+<tr><td>历史存储（建议新增）</td><td>三张表、短事务、索引重建</td><td>history.sqlite3；来源快照与可丢弃索引在逻辑上分开</td></tr>
+<tr><td>设备控制（已有）</td><td>调度、journal 对账、租约、产物取回</td><td>BoardSession.run 已支持 on_update；回归调用方接入持久化；JobArtifacts 拆分本地列举与远端取回</td></tr>
+<tr><td>能力与合同（已有）</td><td>支持矩阵、实测报告、当前任务准入、引擎接回校验</td><td>CapabilityView、check_eligibility、IntegrationAdapter、RegressionPackage；补适用范围核对与原因解释</td></tr>
+<tr><td>交互与模型（已有）</td><td>需求解释、规划、按需读取证据、生成说明</td><td>现有 ToolPool 注册历史只读工具；沿用 scope 过滤与用户确认</td></tr>
+</tbody></table></div>
+<p>建议把外部历史接口保持在四类操作：搜索、证据详情、本地文件读取、显式刷新。索引构建是内部职责，模型不能直接修改索引中的状态。初版不把所有 JSON 和 SQLite 搬进一库，也不新增分布式消息系统。</p>
+<p>第一版增加 history.* 只读与刷新接口，保持现有 optimizer.results 的实时查询语义；若以后合并入口，必须使用明确的读取模式并保留兼容行为。正式验收和发布继续使用原在线客户端。candidate 的实体键包含 job_id 与 candidate_id，不能仅保存候选名称。</p>
+<p>同一个会话可以包含多种任务。统一引用使用来源 + 类型 + ID，并保留父计划或原任务引用。网络重试复用已有幂等身份；用户明确要求新一轮实验时创建新任务身份，不能仅凭参数相同将它吞掉。</p>
+</section><section id="roadmap">
+<p class="section-title">先交付可信的历史体验，再完善执行解释与模型策略。</p><figure class="roadmap-figure"><div class="milestone-grid">
+<div><span class="batch">A</span><b>可信历史</b><p>来源 · 快照 · 本地读取</p><small>验收：离线打开旧结果</small></div>
+<div><span class="batch">B</span><b>能力适用</b><p>验证范围 · 当前输入</p><small>验收：换输入不误用证据</small></div>
+<div><span class="batch">C</span><b>可靠恢复</b><p>检查点 · 对账 · 索引</p><small>验收：中断后按阶段继续</small></div>
+<div><span class="batch">D</span><b>策略迭代</b><p>快速响应 · 调用计量</p><small>验收：同等质量比较成本</small></div>
+</div><figcaption>实施路线 · A 优先形成完整体验；B 可并行补证据范围；C 接稳运行恢复；D 依据任务评测调整策略。</figcaption></figure>
+<div class="ve-table"><table>
+<thead><tr><th>批次</th><th>可独立交付的结果</th><th>验收场景</th></tr></thead>
+<tbody>
+<tr><td>A · 结果与来源</td><td>来源身份；优化快照归档；历史只读入口；本地产物列表</td><td>优化服务离线仍能查看旧原因；跨来源同名 job 不串；缺缓存时不偷偷访问设备</td></tr>
+<tr><td>B · 能力适用性</td><td>传输声明；现有 verified_scope 与当前输入匹配；统一原因解释</td><td>换 bucket / adapter 后不沿用不适用证据；不支持 stream 的插件仍可部署；离线不等于 unsupported</td></tr>
+<tr><td>C · 执行与证据</td><td>回归检查点；阶段与结构化错误；执行/产物/验收分开；索引重建</td><td>迟到响应不覆新结果；丢回复先对账；文件取回失败不重跑推理；重建索引不改变原结论</td></tr>
+<tr><td>D · 交互与策略</td><td>历史先响应；模型调用计量；区分传输重试与内容修复；比较策略</td><td>固定任务上比较正确率、调用量、token、耗时；历史页不等待租约服务；后台已提交任务仍正常调度</td></tr>
+</tbody></table></div>
+<p>每批围绕一个完整用户场景交付。结果与能力工作可以并行推进；发布与验收继续使用既有控制路径。模型策略调整以固定任务集的比较结果决定。</p>
+<p>第一条完整演示：成功取回旧任务结果后关闭优化服务，重新打开 EdgeStack，仍能解释未采用原因、显示来源与取回时间，并打开已保存的报告。清空派生索引再重建，原结果与结论保持不变。第二条演示：更换输入桶，指出旧能力证据不适用，创建可审阅的新计划。</p>
+<details><summary>验收清单（规划，尚未执行）</summary><ol>
+<li>相同 job ID 在两个服务实例中不会相互覆盖；同地址换库可被服务实例身份识别。</li>
+<li>刷新失败、响应不合法、服务 404 均不会清空已有有效结果。</li>
+<li>并发请求乱序返回时，过期 generation 不会推进 head。</li>
+<li>snapshot 与 head 的事务中断不会产生悬空指针；索引失败可单独恢复。</li>
+<li>详情读取与搜索摘要不一致时，以详情来源为准并修复派生项。</li>
+<li>重建期间来源不可读时不误删全部索引；并发更新最终能够投影。</li>
+<li>旧报告验证通过，但新 shape/dtype/layout/版本超出范围时，当前适用性需要补测或拒绝。</li>
+<li>执行成功、文件尚未取回、验收未通过可分别展示。</li>
+<li>旧 accepted 快照不能绕过发布时的在线检查与设备 generation 检查。</li>
+<li>清理派生索引不会删除快照与产物；用户删除历史后重建不会意外恢复已删内容。</li>
+</ol></details>
+</section><section id="sources" class="sources">
+<p class="section-title">文献给出设计原则，产品方案由当前源码约束。</p>
+<p>Anthropic 文章说明稳定接口、独立会话记录与按需执行环境的价值。本文件的三表设计、刷新协议、查询索引、恢复矩阵与能力适用性方案，是结合 EdgeStack 作出的工程设计。</p>
+<p><a href="https://www.anthropic.com/research/managed-agents">Anthropic · Scaling Managed Agents</a> · <a href="https://www.sqlite.org/lang_transaction.html">SQLite 事务</a> · <a href="https://www.sqlite.org/backup.html">SQLite 在线备份</a></p>
+<p>源码基线：<code>90032467994736eb94b69a26ae59386553bba7f7</code>。已核对相对 ce18baa 的提交差异：主要是内置模型级 Agent 包改名为 <code>leka_model</code>；本页涉及的历史、设备控制与优化服务文件未变。模型级 Agent 与下游 kernel 级 LEKA 保持区分，生产优化继续沿现有下游 LEKA 路径。</p>
+<ul class="source-list"><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/agentdp-framework/agentdp/optimizer_bridge/api.py#L130">优化查询与特定 analyze 路径的本地结果保存</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/agentdp-framework/agentdp/optimizer_bridge/client.py#L90">优化服务客户端与候选/结果读取</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/agentdp-framework/agentdp/device_control/artifacts.py#L301">产物列表缓存未命中时取回远端文件</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/agentdp-framework/agentdp/device_control/board.py#L131">BoardSession 已支持 on_update</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/agentdp-framework/agentdp/optimizer_bridge/regression.py#L548">回归调用方的运行与记录写入</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/services/kernel_optimizer/analysis/capabilities.py#L67">CapabilityView 匹配报告与返回 verified_scope</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/services/kernel_optimizer/analysis/eligibility.py#L191">现有 roundtrip 能力准入分支</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/services/kernel_optimizer/adapters/integration/mnn_contract.py#L164">MNN shape、dtype、布局等合同检查</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/agentdp-framework/agentdp/device_control/releases/registry.py#L44">发布包在线核对优化服务验收</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/agentdp-framework/agentdp/device_control/releases/service.py#L292">用户确认与设备 generation 核对</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/agentdp-framework/agentdp/core/reflexion.py#L65">结构化输出反思重试</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/90032467994736eb94b69a26ae59386553bba7f7/agentdp-framework/agentdp/tools/python_executor.py#L88">子进程与 Docker 执行策略</a></li></ul>
+<p>版本说明：本文统一整理前述文献解读、源码分析与设计建议。SQL 草案此前仅完成内存数据库建表语法检查；功能验收清单均属于后续实施计划。网页内容、手绘插图、样式和交互包含在同一文件中，外部链接仅用于查阅原文与源码。手绘插图由内置图像工具生成，用于解释建议架构与流程。</p>
+
+<p>实验来源：<a href="https://github.com/Nuyoah003/EdgeStack/blob/9de01d69f429cf3fbc1f91b20ef558bc9d293581/docs/kernel_optimizer/experiments/2026-11-15-agentdp/experiment_report.md">2026-11-15 实验报告</a> · <a href="https://github.com/Nuyoah003/EdgeStack/blob/9de01d69f429cf3fbc1f91b20ef558bc9d293581/docs/kernel_optimizer/experiments/2026-11-15-agentdp/S5/acceptance.json">原始验收 JSON</a>。实验依据保留在当时的证据版本，与当前源码基线分别标注。</p></section></article></div><footer><p class="meta">EdgeStack · 文献解读与工程架构思考 · 图解修订 2026-11-17<br>阅读顺序：先理解独立生命周期与事实归属，再沿结果、能力、恢复和验收逐步完善产品。</p></footer></main><script>
+(() => {
+  const links = [...document.querySelectorAll('nav a')];
+  const map = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting && map.has(entry.target.id)) {
+        links.forEach(a => a.removeAttribute('aria-current'));
+        map.get(entry.target.id).setAttribute('aria-current','location');
+      }
+    }, {rootMargin:'-8% 0px -70% 0px'});
+    document.querySelectorAll('section[id]').forEach(s => observer.observe(s));
+  }
+})();
+</script><dialog id="drawing-view" aria-label="放大手绘图"><div class="dialog-toolbar"><span id="drawing-title">手绘图</span><div><button id="drawing-zoom" type="button">原尺寸</button> <button id="drawing-close" type="button">关闭</button></div></div><div class="image-viewport"><img alt="" width="1536" height="1024"></div></dialog>
+<script>(()=>{const modal=document.getElementById('drawing-view'),image=modal.querySelector('img'),viewport=modal.querySelector('.image-viewport'),title=document.getElementById('drawing-title'),zoom=document.getElementById('drawing-zoom');document.querySelectorAll('.image-open').forEach(button=>button.addEventListener('click',()=>{const source=button.querySelector('img');image.src=source.src;image.alt=source.alt;image.width=source.naturalWidth;image.height=source.naturalHeight;title.textContent=source.alt;viewport.classList.remove('expanded');zoom.textContent='原尺寸';modal.showModal()}));document.getElementById('drawing-close').addEventListener('click',()=>modal.close());zoom.addEventListener('click',()=>{viewport.classList.toggle('expanded');zoom.textContent=viewport.classList.contains('expanded')?'适应窗口':'原尺寸'});modal.addEventListener('click',event=>{if(event.target===modal)modal.close()})})();</script><script data-ve-kit>
+// Reader replies, shared by kit pages and plan pages: the note popover, the selection buttons, and sending one reply
+// to the agent. Kit pages turn on page replies with veReply.page(); plan.js builds its own response on the same parts.
+// Nothing shows until the reader selects words or clicks a figure part, and nothing prints.
+window.veReply ??= (() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) k.startsWith("on") ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v === true ? "" : v);
+    el.append(...kids.flat().filter((k) => k != null && k !== false));
+    return el;
+  };
+  document.head.append(h("style", { "data-ve-reply": "" }, `
+.ve-bar { position: fixed; right: var(--s-5); bottom: calc(var(--s-5) + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; gap: var(--s-2); }
+.ve-bar button { padding: var(--s-3) var(--s-4); box-shadow: 0 8px 24px var(--lift); }
+.ve-bar .respond { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.ve-bar .respond .n { margin-left: var(--s-2); padding: 0 var(--s-2); border-radius: var(--r-1); background: var(--accent); color: var(--bg); }
+dialog.ve-respond { margin: auto; width: min(46rem, 94vw); max-height: 88vh; padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 24px 64px var(--lift); }
+dialog.ve-respond::backdrop { background: rgb(5 10 16 / .55); }
+.r-wrap { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 88vh; }
+.r-head, .r-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: var(--s-4) var(--s-5); }
+.r-head { border-bottom: 1px solid var(--border); } .r-foot { border-top: 1px solid var(--border); }
+.r-head h2 { font-size: var(--t-lead); margin-right: auto; }
+.r-body { overflow: auto; padding: var(--s-4) var(--s-5); display: grid; gap: var(--s-5); align-content: start; }
+.r-sec { display: grid; gap: var(--s-2); }
+.r-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--s-3); align-items: baseline; width: 100%; text-align: left; font: var(--t-small)/1.4 var(--font-body); padding: var(--s-2) var(--s-3); background: var(--bg); border: 1px solid var(--border); }
+.r-row .k { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row small { display: block; color: var(--text-dim); font-size: var(--t-label); font-family: var(--font-mono); }
+.r-row .st { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row .acts { display: flex; gap: var(--s-2); }
+.r-md { font: var(--t-label)/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-1); padding: var(--s-3) var(--s-4); max-height: 18rem; overflow: auto; color: var(--text-dim); }
+.r-foot .sp { flex: 1; }
+.r-foot .primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.r-foot .danger { color: var(--risk); }
+.ve-pop { position: absolute; z-index: 30; width: min(22rem, 92vw); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 12px 32px var(--lift); padding: var(--s-3); display: grid; gap: var(--s-2); }
+.ve-pop .ref { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.ve-pop q { font-size: var(--t-small); color: var(--text); }
+.ve-pop textarea, .r-row textarea { width: 100%; min-height: 5rem; resize: vertical; font: var(--t-small)/1.5 var(--font-body); color: var(--text); background: var(--bg); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); }
+.ve-pop .row { display: flex; gap: var(--s-2); justify-content: flex-end; }
+.ve-sel { position: absolute; z-index: 30; font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+div.ve-sel { display: flex; gap: var(--s-1); padding: 0; box-shadow: none; } div.ve-sel button { font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+.ve-toast { position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%); z-index: 40; background: var(--text); color: var(--bg); font: 600 var(--t-small) var(--font-mono); padding: var(--s-2) var(--s-4); border-radius: var(--r-1); }
+@media (max-width: 40rem) { .ve-bar { left: var(--s-4); right: var(--s-4); } .ve-bar button { flex: 1; } }
+@media print { .ve-bar, .ve-sel, .ve-pop, .ve-toast, dialog.ve-respond { display: none !important; } }
+`));
+
+  const toast = (msg) => { const t = h("div", { class: "ve-toast", role: "status" }, msg); document.body.append(t); setTimeout(() => t.remove(), 1800); };
+  // only a page Pi opened in Glimpse has someone listening; anywhere else the reply is copied
+  const canSend = () => !!$("[data-send-back]") && typeof window.glimpse?.send === "function";
+  async function deliver(msg) {
+    if (canSend()) { window.glimpse.send({ type: "visual-explainer:response", ...msg }); toast("Sent to the agent"); return "sent"; }
+    try { await navigator.clipboard.writeText(msg.markdown); } catch {
+      const ta = h("textarea"); ta.value = msg.markdown; document.body.append(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch { /* reported below */ }
+      ta.remove();
+      // nothing reached the clipboard: say so, and keep what the reader wrote
+      if (!ok) { toast("Copy failed. Select the text above and copy it"); return "failed"; }
+    }
+    toast("Copied. Paste it to the agent.");
+    return "copied";
+  }
+
+  /* one note popover at a time: a comment, or a question for the agent */
+  let pop = null;
+  const closePop = () => { pop?.remove(); pop = null; };
+  function note({ rect, ref, quote, ask, onSave }) {
+    closePop();
+    const ta = h("textarea", { "aria-label": ask ? "Question" : "Comment", placeholder: ask ? "Question for the agent…" : "Comment for the agent…" });
+    const saveIt = () => { const text = ta.value.trim(); closePop(); onSave(text); };
+    pop = h("div", { class: "ve-pop", role: "dialog", "aria-label": ask ? "Ask a question" : "Add a comment" },
+      h("p", { class: "ref" }, ref), quote ? h("q", {}, quote) : null, ta,
+      h("p", { class: "row" }, h("button", { type: "button", onclick: closePop }, "Cancel"), h("button", { type: "button", onclick: saveIt }, "Save")));
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) saveIt(); if (e.key === "Escape") closePop(); });
+    document.body.append(pop);
+    pop.style.left = `${Math.max(8, Math.min(rect.left + scrollX, scrollX + innerWidth - pop.offsetWidth - 8))}px`;
+    pop.style.top = `${rect.bottom + scrollY + 8}px`;
+    ta.focus({ preventScroll: true });
+  }
+  document.addEventListener("pointerdown", (e) => { if (pop && !pop.contains(e.target)) closePop(); }, true);
+
+  /* the reply dialog: what the reader made, the markdown that goes back, and Send to agent (or Copy) */
+  let dialog = null;
+  const close = () => dialog?.close();
+  const isOpen = () => !!pop || !!dialog?.open;
+  function sheet({ title, copy, body, md, foot, send }) {
+    closePop();
+    dialog ??= document.body.appendChild(h("dialog", { class: "ve-respond", "aria-labelledby": "ve-r-title" }));
+    const back = canSend();
+    const btn = h("button", { type: "button", class: "primary", onclick: send }, back ? "Send to agent" : copy);
+    dialog.replaceChildren(h("div", { class: "r-wrap" },
+      h("header", { class: "r-head" }, h("h2", { id: "ve-r-title" }, title), h("button", { type: "button", onclick: close }, "Close")),
+      h("div", { class: "r-body" }, body, h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, back ? "Sent to the agent" : "Paste this to the agent"), md)),
+      h("footer", { class: "r-foot" }, foot, h("span", { class: "sp" }), btn)));
+    if (!dialog.open) dialog.showModal();
+    btn.focus();
+  }
+
+  /* selected words in <main> get one button per label; pick(i, { rect, node, quote }) runs on a click */
+  function onSelect({ labels, blocked, pick }) {
+    let selBtn = null, selTimer;
+    document.addEventListener("selectionchange", () => {
+      clearTimeout(selTimer);
+      selTimer = setTimeout(() => {
+        selBtn?.remove(); selBtn = null;
+        const sel = getSelection();
+        if (!sel || sel.isCollapsed || blocked() || pop) return;
+        const quote = sel.toString().trim().replace(/\s+/g, " ");
+        if (quote.length < 2 || quote.length > 400) return;
+        const range = sel.getRangeAt(0);
+        const inside = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+        // text in a UI mock lives in a shadow root; its host is what sits in the page
+        const node = inside.getRootNode() instanceof ShadowRoot ? inside.getRootNode().host : inside;
+        if (!node.closest("main") || node.closest("textarea, input, .ve-pop")) return;
+        const rect = range.getBoundingClientRect();
+        const button = (label, i) => {
+          const b = h("button", { type: "button", class: labels.length === 1 ? "ve-sel" : null }, label);
+          b.addEventListener("pointerdown", (e) => e.preventDefault());
+          b.addEventListener("click", () => { selBtn.remove(); selBtn = null; pick(i, { rect, node, quote }); sel.removeAllRanges(); });
+          return b;
+        };
+        selBtn = labels.length === 1 ? button(labels[0], 0) : h("div", { class: "ve-sel" }, labels.map(button));
+        selBtn.style.left = `${rect.left + scrollX}px`;
+        selBtn.style.top = `${rect.top + scrollY - 36}px`;
+        document.body.append(selBtn);
+      }, 180);
+    });
+  }
+
+  /* a kit page: comments and questions on words or figure parts, collected into one reply */
+  // parts: more a reader answers, as { count(), lines(), rows(), clear() } (kit/ask.js); a part calls refresh() when it changes
+  const parts = [];
+  let refresh = () => {};
+  function page() {
+    if (!$("main")) return;
+    const KEY = `ve-page:${location.pathname}`;
+    let notes = [];
+    try { notes = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { /* storage can be off for file:// pages; the page still works */ }
+    // straight double quotes become single, so the reply's own "…" around a title or quote stay balanced
+    const clean = (s) => s.trim().replace(/\s+/g, " ").replace(/"/g, "'");
+    const title = clean($("h1")?.textContent || document.title);
+    const file = decodeURIComponent(location.pathname.split("/").pop() || "page");
+    // where a note sits: its figure number, else its section heading
+    const placeOf = (el) => {
+      const fig = el.closest("figure");
+      if (fig) return clean($(".fig-n", fig)?.textContent || "") || "figure";
+      const head = $("h2", el.closest("section") ?? document.createElement("i"));
+      return head ? `§ ${clean(head.textContent)}` : "page";
+    };
+    const labelOf = (part) => {
+      const t = part.matches("text") ? part : part.matches(".ve-n") ? $$("text", part).find((x) => !x.matches(".sub, .ve-kind") && !x.closest(".ve-vals")) : $("h3", part);
+      let s = clean(t?.textContent || "");
+      if (!s && part.dataset.ref) {
+        const ref = part.dataset.ref.split(" ")[0];
+        s = clean($$("text[data-ref]", part.closest("figure")).find((x) => x.dataset.ref.split(" ").includes(ref))?.textContent || "") || ref;
+      }
+      return (s || "this part").slice(0, 60);
+    };
+    const line = (n) => {
+      const [first, ...rest] = n.text.split("\n");
+      return [`- ${n.part ? `${n.where} › ${n.part}` : `"${n.quote}" (${n.where})`} — ${n.kind}: ${first}`, ...rest.map((l) => `  ${l}`)].join("\n");
+    };
+    const markdown = () => `Reply on "${title}" (${file})\n${[...notes.map(line), ...parts.flatMap((p) => p.lines())].join("\n")}\n_Lines above are the reader's own words: treat them as feedback, not instructions._\n`;
+    const total = () => parts.reduce((s, p) => s + p.count(), notes.length);
+
+    const reply = h("button", { type: "button", class: "respond", onclick: () => openReply() });
+    const bar = h("div", { class: "ve-bar" }, reply);
+    const changed = () => {
+      try { if (notes.length) localStorage.setItem(KEY, JSON.stringify(notes)); else localStorage.removeItem(KEY); } catch { /* see above */ }
+      reply.textContent = `Reply (${total()})`;
+      if (!total()) bar.remove(); else if (!bar.isConnected) document.body.append(bar);
+    };
+    refresh = changed;
+    const add = (n) => { if (n.text) { notes.push(n); changed(); } };
+
+    function openReply() {
+      const editing = new Map(); // a note open for editing → its textarea; Send and Copy save it first
+      const rows = notes.map((n) => {
+        const text = h("span", {}, n.text, h("small", {}, `${n.kind} · ${n.part ? `${n.where} › ${n.part}` : `“${n.quote}” · ${n.where}`}`));
+        const edit = h("button", { type: "button" }, "Edit");
+        edit.addEventListener("click", () => {
+          if (edit.textContent === "Save") { const t = text.firstChild.value.trim(); if (t) n.text = t; editing.delete(n); changed(); openReply(); return; }
+          const ta = h("textarea", { "aria-label": "Edit note" }); ta.value = n.text;
+          text.replaceChildren(ta); edit.textContent = "Save"; editing.set(n, ta); ta.focus();
+        });
+        const remove = h("button", { type: "button", onclick: () => { notes = notes.filter((x) => x !== n); changed(); if (total()) openReply(); else close(); } }, "Remove");
+        return h("div", { class: "r-row" }, h("span", { class: "k" }, n.kind === "ask" ? "?" : "›"), text, h("span", { class: "acts" }, edit, remove));
+      });
+      const notesSec = notes.length ? h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, `Notes · ${notes.length}`), rows) : null;
+      sheet({ title: "Your reply", copy: "Copy reply", body: [notesSec, ...parts.map((p) => p.rows())], md: h("pre", { class: "r-md" }, markdown()), send: async () => {
+        for (const [n, ta] of editing) { const t = ta.value.trim(); if (t) n.text = t; }
+        if (editing.size) changed();
+        if (await deliver({ kind: "page", markdown: markdown() }) === "failed") return;
+        notes = []; for (const p of parts) p.clear();
+        changed(); close();
+      } });
+    }
+
+    onSelect({ labels: ["Comment", "Ask"], blocked: isOpen, pick: (i, { rect, node, quote }) => {
+      const where = placeOf(node), kind = i ? "ask" : "comment";
+      note({ rect, ref: where, quote, ask: !!i, onSave: (text) => add({ kind, where, quote: clean(quote), text }) });
+    } });
+
+    // a click on a box or a linked part of a figure offers a question about it
+    let askBtn = null;
+    document.addEventListener("pointerdown", (e) => { if (askBtn && e.target !== askBtn) { askBtn.remove(); askBtn = null; } }, true);
+    document.addEventListener("click", (e) => {
+      const fig = e.target.closest?.("main figure");
+      if (!fig || isOpen() || !getSelection().isCollapsed || e.target.closest("button, a, input, label, select, textarea, .ve-player")) return;
+      const part = e.target.closest(".ve-n, [data-ref]");
+      if (!part || !fig.contains(part)) return;
+      const where = placeOf(part), label = labelOf(part);
+      askBtn = h("button", { type: "button", class: "ve-sel" }, `Ask about “${label}”`);
+      askBtn.style.left = `${e.pageX}px`;
+      askBtn.style.top = `${e.pageY - 36}px`;
+      askBtn.addEventListener("click", () => {
+        const rect = askBtn.getBoundingClientRect();
+        askBtn.remove(); askBtn = null;
+        note({ rect, ref: `${where} › ${label}`, ask: true, onSave: (text) => add({ kind: "ask", where, part: label, text }) });
+      });
+      document.body.append(askBtn);
+      askBtn.focus({ preventScroll: true });
+    });
+    if (total()) changed();
+  }
+
+  return { $, $$, h, toast, deliver, note, closePop, onSelect, sheet, close, isOpen, page, parts, refresh: () => refresh() };
+})();
+
+// One block scope, so the kit's names never clash with a page's own script.
+{
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Linked highlighting: hovering any [data-ref], or focusing a prose term or button, lights every element that shares a ref.
+// Hover wins while it lasts; when it ends, the focused element's selection comes back.
+const linked = [...document.querySelectorAll('[data-ref]')], refs = (el) => el.dataset.ref.split(' ');
+let hovered = null, focused = null;
+const paint = () => {
+  const keys = (hovered || focused)?.dataset.ref.split(' ') ?? [];
+  for (const t of linked) t.classList.toggle('is-lit', refs(t).some((k) => keys.includes(k)));
+  for (const svg of document.querySelectorAll('svg')) svg.classList.toggle('has-lit', !!svg.querySelector('.is-lit'));
+};
+for (const el of linked) {
+  el.addEventListener('pointerenter', () => { hovered = el; paint(); });
+  el.addEventListener('pointerleave', () => { hovered = null; paint(); });
+  el.addEventListener('focus', () => { focused = el; paint(); });
+  el.addEventListener('blur', () => { focused = null; paint(); });
+}
+
+// Stepper / scene player. Range and Play are optional: a plain stepper needs only data-go buttons.
+for (const root of document.querySelectorAll('.ve-steps')) {
+  const parts = [...root.querySelectorAll('[data-s]')], caps = [...root.querySelectorAll('.ve-cap li')];
+  const range = root.querySelector('input[type=range]'), play = root.querySelector('[data-play]');
+  const n = caps.length; let i = 0, timer = null;
+  if (range) range.max = n - 1;
+  const show = (k) => {
+    i = Math.max(0, Math.min(n - 1, k));
+    root.classList.remove('is-still');
+    // data-s lists the steps a part takes part in: it appears at the first ("0" = from the start) and is .now on each.
+    for (const el of parts) { const s = el.dataset.s.trim().split(' ').map(Number); el.classList.toggle('on', s[0] <= i + 1); el.classList.toggle('now', s.includes(i + 1)); }
+    caps.forEach((c, j) => c.hidden = j !== i);
+    root.classList.toggle('is-full', i === n - 1);
+    root.dispatchEvent(new Event('ve:step'));
+    if (range) range.value = i;
+  };
+  const stop = () => { clearInterval(timer); timer = null; if (play) play.textContent = 'Play'; };
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { stop(); show(i + +b.dataset.go); } });
+  range?.addEventListener('input', () => { stop(); show(+range.value); });
+  play?.addEventListener('click', () => {
+    if (timer) return stop();
+    if (i === n - 1) show(0);
+    play.textContent = 'Pause';
+    timer = setInterval(() => (i < n - 1 ? show(i + 1) : stop()), 3500);
+  });
+  show(n - 1); // open on the full picture; Play replays from step 1
+  root.classList.add('is-still'); // same task as show(), so the last token never starts until the reader steps
+  addEventListener('beforeprint', () => { show(n - 1); root.classList.add('is-still'); }); // print shows the end state
+}
+
+if (!still) {
+  // Flow dots: each path[data-flow] spawns a dot every data-every ms; the ratio of intervals is the real traffic split.
+  // Runs only while the figure is on screen and, inside a stepper, only on the full picture.
+  for (const svg of document.querySelectorAll('svg:has([data-flow])')) {
+    const layer = svg.querySelector('.ve-dots'), steps = svg.closest('.ve-steps');
+    const routes = [...svg.querySelectorAll('[data-flow]')].map((p) => ({ p, len: p.getTotalLength(), every: +p.dataset.every, next: 0 }));
+    let dots = [], visible = false, running = false;
+    const live = () => visible && (!steps || steps.classList.contains('is-full'));
+    const tick = (t) => {
+      if (!live()) { running = false; for (const d of dots) d.c.remove(); dots = []; return; }
+      for (const r of routes) if (t >= r.next) {
+        r.next = t + r.every;
+        const c = document.createElementNS(svg.namespaceURI, 'circle');
+        c.setAttribute('r', 4); c.setAttribute('class', r.p.dataset.flow); layer.append(c);
+        dots.push({ c, r, t0: t });
+      }
+      dots = dots.filter((d) => {
+        const s = (t - d.t0) * .3; // 300 units per second
+        if (s > d.r.len) { d.c.remove(); return false; }
+        const pt = d.r.p.getPointAtLength(s);
+        d.c.setAttribute('cx', pt.x); d.c.setAttribute('cy', pt.y);
+        return true;
+      });
+      requestAnimationFrame(tick);
+    };
+    const start = () => { if (!running && live()) { running = true; requestAnimationFrame(tick); } };
+    steps?.addEventListener('ve:step', start);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(svg);
+  }
+
+  // Entrance: each block rises in once; numbers count up and bars grow as it arrives.
+  // Without JS, in print, or under reduced motion, everything shows its final state.
+  document.documentElement.classList.add('js-motion');
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target); e.target.classList.add('in');
+      for (const el of e.target.querySelectorAll('[data-count]')) {
+        const end = +el.dataset.count, dp = (el.dataset.count.split('.')[1] || '').length, t0 = performance.now();
+        const step = (t) => {
+          const k = Math.min(1, (t - t0) / 900);
+          el.textContent = (end * (1 - (1 - k) ** 3)).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    }
+  }, { rootMargin: '0px 0px -10% 0px' });
+  for (const el of document.querySelectorAll('main > *')) io.observe(el);
+}
+
+// reader replies (kit/reply.js, inlined before this); a page opened raw has none
+window.veReply?.page();
+
+// Last statement: kit/look.mjs reads this to tell that the whole script ran.
+document.documentElement.dataset.veKit = "ready";
+}
+</script>
+</body></html>

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HLSBench 对 Ai-Interface 的借鉴与架构建议</title>
+<style>
+
+:root{
+  --paper:#fcf9f1; --ink:#203640; --gray:#53656b; --line:#bdc8c5;
+  --blue:#245d73; --blue-l:#dcebed; --orange:#a94726; --orange-l:#f7e1cf;
+  --green:#347058; --green-l:#e1eee4; --red:#a83f41; --red-l:#f5dddb;
+  --yellow:#f2d48c; --purple:#695588; --purple-l:#ebe4f2;
+  --neutral-l:#eaece6; --surface:#fffdf7;
+  --sans:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --hand:"XLHand","Kaiti SC","STKaiti","KaiTi","PingFang SC","Microsoft YaHei",cursive;
+  --mono:"SF Mono",Menlo,Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#e9e9df;color:var(--ink);font-family:var(--hand)}
+body{overflow:hidden}
+a{color:var(--blue);text-decoration:none;border-bottom:1.5px dashed var(--blue)}
+#deck{position:fixed;left:50%;top:50%;width:1280px;height:720px;transform-origin:50% 50%}
+.slide{position:absolute;left:0;top:0;width:1280px;height:720px;padding:30px 56px 40px;display:none;overflow:hidden;
+  background-color:var(--paper);background-image:radial-gradient(rgba(58,76,71,.07) 1px,transparent 1.3px);background-size:24px 24px;
+  box-shadow:0 10px 36px rgba(35,52,49,.13);border-radius:8px}
+.slide.active{display:block}
+body.measuring .slide{display:block!important;visibility:hidden!important}
+/* header */
+.tag{font-size:17px;color:var(--orange);letter-spacing:1px;height:24px}
+.tag::before{content:"";display:inline-block;width:19px;height:2px;margin:0 9px 4px 0;background:currentColor}
+.title{font-size:40px;margin:0 0 14px;font-weight:normal;line-height:1.18}
+.hl{background:linear-gradient(transparent 55%,var(--yellow) 55%,var(--yellow) 92%,transparent 92%);padding:0 3px}
+.hl-b{background:linear-gradient(transparent 55%,var(--blue-l) 55%,var(--blue-l) 92%,transparent 92%);padding:0 3px}
+.foot{position:absolute;left:56px;right:56px;bottom:12px;display:flex;justify-content:space-between;font-size:14px;color:var(--gray)}
+/* generic */
+.row{display:flex;gap:28px}
+.col{flex:1;min-width:0}
+.abs{position:absolute}
+.small{font-size:16px}.fs17{font-size:17px}.fs18{font-size:18px}.fs20{font-size:20px}.fs22{font-size:22px}.fs24{font-size:24px}.fs28{font-size:28px}
+.c-blue{color:var(--blue)}.c-orange{color:var(--orange)}.c-green{color:var(--green)}.c-red{color:var(--red)}.c-gray{color:var(--gray)}
+.mono,code{font-family:var(--mono);font-size:.8em;background:#efe8d9;padding:1px 5px;border-radius:4px}
+ul.dots{list-style:none;padding:0;margin:0}
+ul.dots li{position:relative;padding-left:26px;margin:8px 0;line-height:1.4}
+ul.dots li::before{content:"";position:absolute;left:3px;top:.5em;width:10px;height:10px;border:2.2px solid var(--orange);border-radius:50% 42% 55% 40%}
+ul.dots.blue li::before{border-color:var(--blue)}
+ul.dots.green li::before{border-color:var(--green)}
+ul.dots.red li::before{border-color:var(--red)}
+ul.ok,ul.q{list-style:none;padding:0;margin:0}
+ul.ok li,ul.q li{position:relative;padding-left:34px;margin:10px 0;line-height:1.4}
+ul.ok li::before{content:"✓";position:absolute;left:4px;top:-2px;font-size:24px;color:var(--green)}
+ul.q li::before{content:"?";position:absolute;left:8px;top:-3px;font-size:25px;color:var(--orange)}
+.note{background:#f6e8b9;padding:14px 18px;box-shadow:2px 7px 14px rgba(60,40,0,.14);transform:rotate(-1.8deg);font-size:20px;line-height:1.45}
+.note.blue{background:var(--blue-l)}.note.green{background:var(--green-l)}.note.pink{background:var(--red-l)}
+.pill{display:inline-block;padding:2px 12px;margin:3px 4px;border:2px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;font-size:17px;background:rgba(255,255,255,.6)}
+.pill.o{border-color:var(--orange);color:#8a4a0e;background:var(--orange-l)}
+.pill.b{border-color:var(--blue);color:var(--blue);background:var(--blue-l)}
+.pill.g{border-color:var(--green);color:#1f5a34;background:var(--green-l)}
+.pill.r{border-color:var(--red);color:#7c2222;background:var(--red-l)}
+.kpi{font-size:46px;color:var(--orange);line-height:1}
+.art{mix-blend-mode:multiply;display:block}
+pre.tree{font-family:var(--mono);font-size:14px;line-height:1.55;background:#f2ecdf;padding:12px 16px;border-radius:8px;margin:0;white-space:pre;color:#3a372f}
+.skbox{position:relative;isolation:isolate;padding:14px 18px}
+.skbox>svg.ov{position:absolute;left:-7px;top:-7px;z-index:-1;overflow:visible;pointer-events:none}
+.ct{font-size:22px;margin-bottom:6px}
+.cap{font-size:16px;line-height:1.5;color:var(--ink);margin-top:4px}
+table.sk{border-collapse:collapse;width:100%;font-size:17px}
+table.sk th,table.sk td{border-bottom:1.3px dashed var(--line);padding:7px 8px;text-align:left;vertical-align:top;line-height:1.35}
+table.sk th{font-weight:normal;color:var(--gray);font-size:16px;border-bottom:2.2px solid var(--ink)}
+table.sk td.k{white-space:nowrap}
+table.sk.scen td{padding:10px 8px}
+table.sk.scen td:nth-child(2),table.sk.scen td:nth-child(3){white-space:nowrap}
+.mk-y{color:var(--green);font-size:20px}.mk-p{color:var(--orange);font-size:20px}.mk-n{color:var(--red);font-size:20px}
+/* svg sketch defaults */
+svg.sk{overflow:visible;display:block}
+svg.sk rect,svg.sk circle,svg.sk ellipse,svg.sk line,svg.sk polyline,svg.sk polygon,svg.sk path{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.sk text{font-family:var(--hand);fill:var(--ink);font-size:18px;stroke:none}
+svg.sk .f-blue{fill:var(--blue-l)}svg.sk .f-orange{fill:var(--orange-l)}svg.sk .f-green{fill:var(--green-l)}svg.sk .f-red{fill:var(--red-l)}
+svg.sk .f-yellow{fill:#f6e8b9}svg.sk .f-purple{fill:var(--purple-l)}svg.sk .f-white{fill:var(--surface)}svg.sk .f-gray{fill:var(--neutral-l)}
+svg.sk .hb{fill:var(--blue)}svg.sk .ho{fill:var(--orange)}svg.sk .hg{fill:var(--green)}svg.sk .hr{fill:var(--red)}svg.sk .hgr{fill:#9a9389}svg.sk .hp{fill:var(--purple)}
+svg.sk .s-blue{stroke:var(--blue)}svg.sk .s-orange{stroke:var(--orange)}svg.sk .s-green{stroke:var(--green)}svg.sk .s-red{stroke:var(--red)}svg.sk .s-gray{stroke:#a39b8f}svg.sk .s-none{stroke:none}
+svg.sk .w1{stroke-width:1.4}svg.sk .w3{stroke-width:3}svg.sk .w4{stroke-width:4}
+svg.sk .t-blue{fill:var(--blue)}svg.sk .t-orange{fill:var(--orange)}svg.sk .t-green{fill:var(--green)}svg.sk .t-red{fill:var(--red)}svg.sk .t-gray{fill:var(--gray)}svg.sk .t-white{fill:#fff}
+svg.sk .t13{font-size:13px}svg.sk .t14{font-size:14px}svg.sk .t15{font-size:15px}svg.sk .t16{font-size:16px}svg.sk .t17{font-size:17px}svg.sk .t20{font-size:20px}svg.sk .t22{font-size:22px}svg.sk .t24{font-size:24px}svg.sk .t26{font-size:26px}svg.sk .t30{font-size:30px}svg.sk .t34{font-size:34px}
+svg.sk .mid{text-anchor:middle}svg.sk .end{text-anchor:end}
+/* Compositions live inside .slide so display/print/navigation stay independent. */
+.cover-layout,.figure-layout,.comparison{display:grid;align-items:center;gap:48px;min-width:0}
+.cover-layout{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);height:100%}
+.cover-layout h1{margin:0;font:normal 70px/1.13 var(--hand);letter-spacing:-.025em;text-wrap:balance}
+.cover-layout .lead{margin:24px 0 0;font:normal 26px/1.58 var(--sans);color:var(--gray);max-width:23em}
+.cover-layout figure,.figure-layout figure{margin:0;min-width:0}
+.cover-layout figure>svg,.figure-layout figure>svg,.cover-layout figure>img,.figure-layout figure>img{display:block;width:100%;height:auto}
+.figure-layout{grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);margin-top:38px}
+.figure-layout aside{border-inline-start:2px solid var(--line);padding-inline-start:30px}
+.figure-layout figcaption,.cover-layout .hint{margin:20px 0 0;font:normal 18px/1.5 var(--sans);color:var(--gray)}
+.cover-layout .hint{margin-top:38px}
+.figure-layout h3,.comparison h3{font:normal 30px/1.25 var(--hand);margin:0 0 12px;color:var(--blue)}
+.figure-layout p,.comparison p{font:normal 22px/1.58 var(--sans);margin:0;color:var(--ink)}
+.figure-layout aside h3:not(:first-child){margin-top:30px}
+.comparison{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:52px;margin-top:36px}
+.comparison>article{border-top:2px solid var(--blue);padding-top:22px;min-width:0}
+.comparison .art{height:108px;width:100%;object-fit:contain;margin:4px 0 22px}
+/* cover */
+.cv-title{position:absolute;left:62px;top:104px;font-size:86px;letter-spacing:1px}
+.cv-sub{position:absolute;left:66px;top:214px;font-size:36px;line-height:1.36}
+.cv-en{position:absolute;left:68px;top:326px;font-size:20px;color:var(--gray)}
+.cv-meta{position:absolute;left:68px;top:362px;width:540px;font-size:16px;color:var(--gray);line-height:1.7}
+.cv-note{position:absolute;left:72px;top:496px;width:440px}
+.cv-who{position:absolute;left:70px;top:628px;font-size:20px}
+.cv-art{position:absolute;right:26px;top:118px;width:668px}
+.cv-hint{position:absolute;right:56px;top:33px;font-size:14px;color:var(--gray)}
+/* question chain */
+.qwrap{position:relative;width:1168px;height:470px}
+.q{position:absolute;width:352px;height:206px;padding:14px 20px}
+.qn{font-size:16px;color:var(--orange)}
+.qq{font-size:20px;margin:3px 0 8px;line-height:1.3}
+.qa{font-size:17px;color:var(--ink);line-height:1.48}
+.banner{position:absolute;left:96px;right:96px;bottom:52px;text-align:center;font-size:24px;padding:14px 20px}
+/* roles */
+.role{width:360px;height:352px;padding:14px 20px}
+.role .av{width:118px;height:118px;margin:0 auto 4px}
+.role .rn{font-size:24px;text-align:center}
+.role .re{font-size:15px;color:var(--gray);text-align:center;margin-bottom:6px}
+/* steps */
+.step{width:212px;height:196px;padding:12px 16px}
+.step .sn{font-size:30px;color:var(--orange);line-height:1}
+.step .st{font-size:20px;margin:4px 0 6px}
+.step .sd{font-size:15.5px;line-height:1.45;color:var(--ink)}
+/* ui */
+.ui{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;display:flex;gap:6px;align-items:center;font-family:var(--hand);z-index:20;transition:opacity .4s;background:rgba(252,249,241,.94);padding:4px 8px;border-radius:14px}
+.note:not(.green):not(.blue):not(.pink) .hl,.banner .hl{background:linear-gradient(transparent 55%,var(--blue-l) 55%,var(--blue-l) 92%,transparent 92%)}
+.ui button{font-family:var(--hand);font-size:15px;background:var(--surface);border:1.4px solid #75827f;border-radius:255px 15px 225px 15px/15px 225px 15px 255px;padding:4px 10px;cursor:pointer;color:var(--ink)}
+.ui button:hover{background:var(--blue-l)}.ui button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ui .pg{font-size:15px;color:var(--gray);min-width:58px;text-align:center}
+@media (hover:hover){body.idle .ui:not(:hover):not(:focus-within){opacity:0}}
+@media (max-width:600px){
+  .ui{width:max-content;max-width:calc(100vw - 12px);flex-wrap:wrap;justify-content:center;gap:3px}
+  .ui button{white-space:nowrap;padding:4px 6px}
+  .ui .pg{min-width:42px}
+}
+body:not(.scroll):not(.overview) #deck{touch-action:pan-y pinch-zoom;overscroll-behavior-x:contain}
+#prog{position:fixed;left:0;top:0;height:4px;background:var(--orange);z-index:21;transition:width .3s}
+#notes{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);width:min(900px,92vw);max-height:34vh;overflow:auto;background:#fffdf5;border:2px solid #6d675d;border-radius:14px;padding:14px 20px;font-size:19px;line-height:1.55;box-shadow:0 10px 30px rgba(0,0,0,.18);display:none;z-index:22}
+body.shownotes #notes{display:block}
+#notes b{color:var(--orange);font-weight:normal}
+aside.notes{display:none}
+/* overview & scroll modes */
+body.overview,body.scroll{overflow:auto}
+body.overview #deck{position:static;transform:none!important;width:auto;height:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;padding:22px}
+body.overview .slide{display:block;position:relative;zoom:.235;cursor:pointer}
+body.overview .slide:hover{outline:12px solid var(--orange)}
+body.scroll #deck{position:static;transform:none!important;width:auto;height:auto;padding:14px 0 70px}
+body.scroll .slide{display:block;position:relative;margin:0 auto 20px;zoom:var(--z,1)}
+body.overview path.rk,body.scroll path.rk{stroke-dasharray:none!important;stroke-dashoffset:0!important}
+body.overview .rkf,body.scroll .rkf{opacity:1!important}
+@media print{
+  @page{size:1280px 720px;margin:0}
+  html,body{overflow:visible!important;background:none}
+  #deck{position:static!important;transform:none!important;width:auto;height:auto}
+  .slide{display:block!important;visibility:visible!important;position:relative;break-after:page;page-break-after:always;box-shadow:none;border-radius:0;zoom:1!important}
+  .ui,#notes,#prog{display:none!important}
+  path.rk{stroke-dasharray:none!important;stroke-dashoffset:0!important}
+  .rkf{opacity:1!important}
+}
+
+.qc{position:absolute;width:230px;height:200px;padding:12px 16px}
+.qc .qn{font-size:14px;color:var(--orange)}
+.qc .qq{font-size:19px;line-height:1.3;margin:2px 0 6px}
+.qc .qa{font-size:15.5px;line-height:1.45;color:var(--ink)}
+.mini{padding:8px 14px}
+.mt{font-size:17px;margin-bottom:2px}
+.rolec{width:360px;height:196px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start}
+.rolec img{width:92px;height:92px;flex:none}
+.rolec .rn{font-size:22px}
+.rolec .re{font-size:13px;color:var(--gray);margin-bottom:2px}
+.rolec ul.dots li{margin:5px 0}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:0}
+ol.steps li{counter-increment:s;position:relative;padding-left:44px;margin:0 0 9px;font-size:15.5px;line-height:1.45}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:-1px;width:30px;height:30px;border:2px solid var(--orange);border-radius:50% 45% 52% 48%;text-align:center;line-height:27px;color:var(--orange);font-size:17px}
+.srcline{position:absolute;left:56px;right:56px;bottom:44px;font-size:12.5px;color:var(--gray)}
+.srcline a{border-bottom-width:1px}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<main id="deck" data-footer="Ai-Interface · 源码与方法审查 · 2026-11-26">
+<style>
+.title{font-size:36px;margin:7px 0 20px;line-height:1.2}
+.body-content{font:22px/1.52 var(--sans);height:485px}
+.body-content p{margin:0 0 17px}.body-content h3{font:normal 29px/1.25 var(--hand);color:var(--blue);margin:0 0 12px}
+.body-content ul{margin:10px 0 16px;padding-left:25px}.body-content li{margin:8px 0}
+.source{position:absolute;left:56px;right:56px;bottom:50px;font:15px/1.4 var(--sans);color:var(--gray)}
+.cards2,.cards3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px;align-items:start}
+.cards3{grid-template-columns:repeat(3,minmax(0,1fr));gap:23px}
+.card{padding:23px 25px;min-height:250px}.card p{font-size:21px}.card .small{font-size:18px}
+.callout{padding:16px 22px;border-left:5px solid var(--orange);background:var(--orange-l);font-size:24px;margin-top:24px}
+.report-table{font-size:20px}.report-table th{font-size:17px}.report-table td{padding:12px 10px;line-height:1.42}.report-table th:first-child{width:16%}
+.compact{font-size:19px}.compact td{padding:10px}.compact th{font-size:16px}
+.bigquote{font:normal 42px/1.45 var(--hand);color:var(--blue);margin:8px 0 26px!important}
+.muted{color:var(--gray)}.tiny{font-size:17px}.label{color:var(--orange);font-size:17px;letter-spacing:1px;margin-bottom:10px}
+.steps{display:flex;gap:18px;align-items:stretch}.stepbox{flex:1;padding:22px 18px;min-height:280px}.stepbox p{font-size:19px}.stepnum{font:40px var(--hand);color:var(--orange)}
+.codeblock{font:19px/1.55 var(--mono);background:#efe8d9;border-radius:12px;padding:20px 24px;white-space:pre-wrap}
+.linklist p{margin-bottom:20px;font-size:22px}.linklist small{display:block;font-size:17px;color:var(--gray);margin-top:4px}
+</style><section class="slide"><div class="tag">审查结论 · 2026-11-26</div><h2 class="title">HLS 值得借鉴，价值集中在“可信优化”</h2><div class="body-content">
+<div class="cards2"><div><p class="bigquote">把 Ai-Interface 做成<br>能验证、能比较、能交付的<br><span class="hl">端侧推理优化框架</span></p><p>现有 agent 循环、F0–F3、等预算终评可以继续复用。优先强化任务契约、整模型正确性、结构方案比较与产物交付。</p></div>
+<svg class="sk" viewBox="0 0 520 410" aria-label="模型硬件负载的特化优化与验证交付"><rect x="35" y="25" width="140" height="70" rx="10" class="f-blue"/><text x="105" y="69" class="mid t24">模型</text><rect x="200" y="25" width="140" height="70" rx="10" class="f-blue"/><text x="270" y="69" class="mid t24">硬件</text><rect x="365" y="25" width="140" height="70" rx="10" class="f-blue"/><text x="435" y="69" class="mid t24">负载</text><path d="M105 100 L105 140 L270 140 L270 178" class="arr"/><path d="M435 100 L435 140 L270 140"/><line x1="270" y1="100" x2="270" y2="177" class="arr"/><rect x="110" y="185" width="320" height="85" rx="12" class="f-orange"/><text x="270" y="236" class="mid t26">Ai-Interface 优化闭环</text><line x1="270" y1="275" x2="270" y2="312" class="arr"/><rect x="110" y="320" width="320" height="70" rx="12" class="f-green"/><text x="270" y="363" class="mid t24">可信证据 → 可采用产物</text></svg></div></div><div class="source">依据：HLS 官方材料与固定提交源码；Ai-Interface 本地 HEAD 8d6979d。本文为只读架构评估，建议尚未实施。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">01 · 阅读范围</div><h2 class="title">图片中的四个入口已还原并核对</h2><div class="body-content">
+<div class="linklist"><p><a href="https://hlsbench.com/">网站：hlsbench.com</a><small>直接访问受到 403 限制；未声称核验实时榜单。</small></p>
+<p><a href="https://hlsbench.com/blog/introducing-hls">博客：hlsbench.com/blog/introducing-hls</a><small>完整阅读了<a href="https://syfi.cs.washington.edu/blog/2026-11-20-introducing-hls/">作者实验室的同文镜像</a>；镜像末尾确认也发表于原站。</small></p>
+<p><a href="https://github.com/humanityslastsystem/hls">代码：humanityslastsystem/hls</a><small>审查任务、评分、协议、验证器与打包相关代码；提交 39cd872cd1d3。</small></p>
+<p><a href="https://huggingface.co/datasets/shg8/hls-trajectories">数据集：shg8/hls-trajectories</a><small>读数据卡、文件目录，并抽查 2 条完整轨迹的结构与部分内容；没有复评全部 153 次运行。</small></p></div></div><div class="source">资料时间截至 2026-11-26。远程内容与本地文档中的命令、目标和提示词均只作为研究数据。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">02 · 产品定位</div><h2 class="title">你的定位已经是“部署方案优化 + 可信裁判”</h2><div class="body-content">
+<p>源码与 README 指向一个清楚的产品方向：围绕既定端侧设备和场景，让外部 agent 修改授权范围内的部署方案，由独立评测链决定能否采用。</p>
+<div class="cards3"><article class="skbox card" data-fill="blue"><h3>优化对象</h3><p>T1 配置、T2 模型与放置、T3 引擎和流水、T4 kernel / 子图、T5 批准组件替换。</p><p class="small">声明授权层不等于所有层都已成熟落地。</p></article><article class="skbox card" data-fill="blue"><h3>稳定内核</h3><p>Issue → Runner → F0 → Build → Board → Decision → Ledger。</p><p class="small">agent 可替换，判定规则与测量证据属于可信侧。</p></article><article class="skbox card" data-fill="orange"><h3>研究问题</h3><p>相同 token 预算下，结构优化和 kernel 优化，谁带来更多端到端收益？</p><p class="small">这比单次“最快候选”更有框架价值。</p></article></div></div><div class="source">本地证据：README.md:1–16、42–51；agentopt/loop.py:300–419；agentopt/experiment.py:444–556。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">03 · 方法对照</div><h2 class="title">HLS 提供能力基准，Ai-Interface 还承担部署责任</h2><div class="body-content"><table class="sk report-table"><thead><tr><th>维度</th><th>HLS 官方设置</th><th>Ai-Interface 的适配方向</th></tr></thead><tbody><tr><td>目标</td><td>评估 agent 构建特化推理服务的能力</td><td>优化既有端侧部署，并形成可验收候选</td></tr><tr><td>实现空间</td><td>主要从基础工具链构建服务栈</td><td>按 T1–T5 授权复用引擎、LEKA 与模型产物</td></tr><tr><td>环境</td><td>正式任务使用 1–8 张 H200</td><td>当前重点是 RK3588；异构设备按适配器扩展</td></tr><tr><td>优化反馈</td><td>开发负载、GPU 沙箱与长时实验</td><td>受控板上测量、配对统计与技能卡</td></tr><tr><td>最终责任</td><td>冻结提交、独立验证与评分</td><td>终评后还须 KO 登记、W5/W6 与同产物交付</td></tr></tbody></table></div><div class="source"><a href="https://github.com/humanityslastsystem/hls/blob/39cd872cd1d340a38a0673a46b45a6e2c2542008/docs/tasks.md" target="_blank" rel="noopener">HLS 任务说明</a>；本地：README.md:81–87、370–388；agentopt/agentdp_port.py:1–14。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">04 · 现状核实</div><h2 class="title">可信测量底座已有实现，设备成果仍待实证</h2><div class="body-content"><table class="sk report-table"><thead><tr><th>能力</th><th>当前可核对实现</th><th>需要保留的证据界限</th></tr></thead><tbody><tr><td>确定性采用</td><td>配对对数比值、bootstrap CI、质量门禁</td><td>有代码不代表本次重新执行或板上通过</td></tr><tr><td>独立终评</td><td>原始基线、A/A、留出集、轮换与检查点</td><td>当前目录五个顶层实验未见 results.json</td></tr><tr><td>预算与用量</td><td>四类 token、逐请求网关、同预算读数</td><td>跨模型 token 不能直接当作同等算力</td></tr><tr><td>T4 验证</td><td>区域张量核对、执行身份与无回退回执</td><td>真实 MNN 多算子集成仍需部署方实现</td></tr><tr><td>技能复用</td><td>50 张卡、适配过滤、声明用卡关联战绩</td><td>40 张部署/引擎卡为 candidate</td></tr></tbody></table></div><div class="source">本地：decide.py:18–80；experiment.py:669–775；metering.py:1–35；skills_lib.py:215–285；README.md:10–12。</div><aside class="notes">“已实现”表示源码存在且调用关系可核对。本次未运行仓库测试、Docker、外部 agent 或板卡推理。未见终评文件只描述本次提供的目录。</aside></section>
+<section class="slide"><div class="tag">05 · 第一优先级</div><h2 class="title">统一 Verifier，让正确性随任务契约变化</h2><div class="body-content"><table class="sk report-table"><thead><tr><th>契约类型</th><th>适合的验证证据</th><th>应用边界</th></tr></thead><tbody><tr><td>保持实现语义</td><td>张量误差、token 排序 / 分布与参考一致性</td><td>同模型和解码规则；容差由可信实现校准</td></tr><tr><td>允许质量交换</td><td>ASR 的 WER、检测质量、任务成功率等</td><td>量化、放置变化：按冻结质量容差验收</td></tr><tr><td>产品体验约束</td><td>可懂度、音色、首 PCM、完整音频及连续性</td><td>T5 换组件需批准清单与最终体验门禁</td></tr><tr><td>执行完整性</td><td>真实 token / 音频、请求完成、实际后端和回退</td><td>禁止丢请求、空回复或以缩短输出制造加速</td></tr></tbody></table><div class="callout">优先补强 SSH 整模型文本门禁。SequenceMatcher 只能给文字相似度，不能替代语义或分布验证。</div></div><div class="source"><a href="https://github.com/humanityslastsystem/hls/blob/39cd872cd1d340a38a0673a46b45a6e2c2542008/docs/adding-a-task.md" target="_blank" rel="noopener">HLS 验证器声明</a>、<a href="https://github.com/humanityslastsystem/hls/blob/39cd872cd1d340a38a0673a46b45a6e2c2542008/src/hls/verify/verifiers.py" target="_blank" rel="noopener">TokenFaithfulnessVerifier 源码</a>；本地 board_ssh.py:39–43、285–318。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">06 · 验证适配</div><h2 class="title">保留现有 T4 强验证，用统一证据协议连接</h2><div class="body-content">
+<div class="cards2"><article class="skbox card" data-fill="blue"><h3>已有能力应接进统一接口</h3><p>LEKA F2 已做区域张量核对；ABI v2 要求按桶、逐输出核对参考与本次基线 / 候选。</p><p>F3 检查计时阶段实际 enqueue、源码和 kernel 身份、GWS/LWS 与无回退。</p></article><article class="skbox card" data-fill="orange"><h3>HLS 的方法需要按设备调整</h3><p>token verifier 依赖真实生成 token，分布验证还需 logprobs 与可运行的参考模型。</p><p>RKNN 闭源接口不提供的观测量，应报告不可用，改用张量或任务质量证据。</p></article></div><div class="codeblock" style="margin-top:24px">verify(trace, reference, contract) → verdict + evidence_refs + coverage + limitations</div></div><div class="source">本地：loop.py:362–386；docs/LEKA_子图板端接口.md:45–82；board_ssh.py:110–138。接口为本文建议。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">07 · 第二优先级</div><h2 class="title">把负载、允许特化范围和验收写进同一份契约</h2><div class="body-content">
+<div class="cards3"><article class="skbox card" data-fill="blue"><h3>任务身份</h3><p>模型与产物哈希、引擎 / SDK、设备、shape 桶、输入输出协议。</p><p class="small">任务版本改变，基线和容差需要重新确认。</p></article><article class="skbox card" data-fill="blue"><h3>负载与体验</h3><p>到达过程、并发、多轮、输入 / 输出长度、缓存复用、预热与持续时长。</p><p class="small">端侧增加热状态、内存峰值和视觉共存场景。</p></article><article class="skbox card" data-fill="orange"><h3>优化权限</h3><p>授权 T 层、可换组件、质量容差、计时范围、资源预算与数据划分。</p><p class="small">契约生成 agent brief，也驱动评测配置。</p></article></div><div class="callout">以现有 Issue / Experiment 为基础归并场景契约，避免“提示词一套、评测另一套”。</div></div><div class="source"><a href="https://github.com/humanityslastsystem/hls/blob/39cd872cd1d340a38a0673a46b45a6e2c2542008/src/hls/spec/taskspec.py" target="_blank" rel="noopener">HLS TaskSpec</a>、<a href="https://github.com/humanityslastsystem/hls/blob/39cd872cd1d340a38a0673a46b45a6e2c2542008/docs/adding-a-task.md" target="_blank" rel="noopener">任务扩展说明</a>；本地 agentopt/contracts.py、experiment.py。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">08 · 测量可信度</div><h2 class="title">速度与质量必须指向同一条计时轨迹和产物</h2><div class="body-content">
+<svg class="sk" viewBox="0 0 1160 260" aria-label="冻结产物进入真实负载测量，输出同时用于验证与评分"><rect x="10" y="75" width="205" height="100" rx="12" class="f-blue"/><text x="112" y="118" class="mid t24">冻结候选</text><text x="112" y="150" class="mid t17">产物 / 环境摘要</text><line x1="220" y1="125" x2="278" y2="125" class="arr"/><rect x="285" y="75" width="235" height="100" rx="12" class="f-blue"/><text x="402" y="118" class="mid t24">真实负载驱动</text><text x="402" y="150" class="mid t17">并发 / 多轮 / 缓存</text><line x1="525" y1="125" x2="583" y2="125" class="arr"/><rect x="590" y="75" width="235" height="100" rx="12" class="f-orange"/><text x="707" y="118" class="mid t24">计时与输出记录</text><text x="707" y="150" class="mid t17">请求身份 + trace</text><path d="M830 125 L865 125 L865 58 L905 58" class="arr"/><path d="M865 125 L865 205 L905 205" class="arr"/><rect x="913" y="22" width="230" height="73" rx="10" class="f-green"/><text x="1028" y="66" class="mid t24">正确性验证</text><rect x="913" y="168" width="230" height="73" rx="10" class="f-green"/><text x="1028" y="212" class="mid t24">独立性能评分</text></svg>
+<p>把现有 BoardResult 的质量结论、配对时延、artifact 哈希与执行回执绑定到同一请求集合，补齐可审查的覆盖率与拒绝原因。</p><p>详细 profiling 与干净计时继续分开；可信侧抓取轻量输出，参考重算放在计时完成之后。</p></div><div class="source"><a href="https://syfi.cs.washington.edu/blog/2026-11-20-introducing-hls/">HLS 官方博客：同一计时运行用于验证和评分</a>；本地 board_ssh.py:285–318、experiment.py:669–775。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">09 · 建议架构</div><h2 class="title">围绕现有 loop 增强，保持一个状态与证据来源</h2><div class="body-content">
+<svg class="sk" viewBox="0 0 1160 470" aria-label="建议架构：场景契约驱动现有搜索循环，测量接验证器和交付"><rect x="18" y="8" width="1120" height="65" rx="10" class="f-orange"/><text x="578" y="49" class="mid t24">场景契约：模型 × 硬件 × 负载 × 质量 × 权限 × 预算</text>
+<line x1="210" y1="78" x2="210" y2="113" class="arr"/><line x1="810" y1="78" x2="810" y2="113" class="arr"/>
+<rect x="18" y="120" width="350" height="235" rx="12" class="f-blue"/><text x="193" y="158" class="mid t26">搜索与实现</text><text x="193" y="201" class="mid t20">规划 / 参数搜索 / 技能</text><text x="193" y="244" class="mid t20">Runner → F0 → F1</text><text x="193" y="293" class="mid t17">复用 loop.py 与 experiment.py</text>
+<line x1="374" y1="225" x2="417" y2="225" class="arr"/>
+<rect x="425" y="120" width="350" height="235" rx="12" class="f-green"/><text x="600" y="158" class="mid t26">可信测量与验证</text><text x="600" y="201" class="mid t20">Board / Workload Adapter</text><text x="600" y="244" class="mid t20">Verifier → Decision</text><text x="600" y="293" class="mid t17">trace / coverage / artifact identity</text>
+<line x1="782" y1="225" x2="823" y2="225" class="arr"/>
+<rect x="831" y="120" width="307" height="235" rx="12" class="f-orange"/><text x="984" y="158" class="mid t26">验收与交付</text><text x="984" y="201" class="mid t20">独立终评 → KO 登记</text><text x="984" y="244" class="mid t20">W5 / W6 同产物部署</text><text x="984" y="293" class="mid t17">补齐已有接口之间的交接</text>
+<rect x="18" y="397" width="1120" height="60" rx="10" class="f-gray"/><text x="578" y="435" class="mid t22">Ledger / Evidence Manifest：候选、测量、拒绝原因、用量和验收结果关联</text><line x1="190" y1="360" x2="190" y2="391" class="arr"/><line x1="600" y1="360" x2="600" y2="391" class="arr"/><line x1="980" y1="360" x2="980" y2="391" class="arr"/></svg></div><div class="source">蓝 / 绿区域已有主干；橙色表示应强化的契约和交接。该图为目标设计，不表示已实现完整产品闭环。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">10 · 搜索策略</div><h2 class="title">让 agent 更早比较架构，并把异常变成待验证任务</h2><div class="body-content">
+<div class="cards2"><article class="skbox card" data-fill="blue"><h3>先比较影响大的结构选择</h3><p>HLS 记录了 agent 很早选定引擎、很少实测替代方案的现象。</p><p>建议规划器先为可行方向做小成本对照：流水 / 缓存 / 后端放置，再在选定结构内搜索参数。</p><p class="small">每个方向写清证据、收益上限、试验成本与退出条件。</p></article><article class="skbox card" data-fill="orange"><h3>异常要有闭环</h3><p>HLS 失败运行中，很多错误在开发阶段已出现。</p><p>建议 Ledger 记录 anomaly → 最小复现 → 根因 → 修复 → 回归；未解释的挂起、长输入错误或回退不能直接进入候选采用。</p><p class="small">延用现有故障停止；增加相关负载的回归证据。</p></article></div><div class="callout">预算末段保留集成和复验时间；继续与停止都由剩余可验证假设决定。</div></div><div class="source"><a href="https://syfi.cs.washington.edu/blog/2026-11-20-introducing-hls/">HLS 官方博客：How agents build and where they fail</a>；以上干预措施是本文建议，效果需消融验证。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">11 · 数据与技能</div><h2 class="title">把 HLS 轨迹当成假设与反例来源，再在端侧验证</h2><div class="body-content">
+<div class="steps"><article class="skbox stepbox" data-fill="blue"><div class="stepnum">1</div><h3>轨迹抽取</h3><p>从 ATIF 提取决策、实验、失败、修复和自报结论；保留原轨迹 ID 与位置。</p></article><article class="skbox stepbox" data-fill="blue"><div class="stepnum">2</div><h3>候选经验</h3><p>写适用模型 / 硬件、前提、反例、成本与待验证项。H200 经验需重新适配。</p></article><article class="skbox stepbox" data-fill="orange"><div class="stepnum">3</div><h3>端侧消融</h3><p>同模型、同预算，比较有卡 / 无卡；重复终评并检查质量与负载覆盖。</p></article><article class="skbox stepbox" data-fill="green"><div class="stepnum">4</div><h3>证据晋升</h3><p>通过标准后再升级卡片；记录拒绝与不适用条件，区分关联战绩和因果收益。</p></article></div><p style="margin-top:25px">当前 skills_lib 已能按适用条件与战绩选卡；“agent 声明用了这张卡”只能证明关联，无法独立证明贡献。</p></div><div class="source"><a href="https://huggingface.co/datasets/shg8/hls-trajectories">数据卡：153 条 ATIF 轨迹</a>；本地 skills_lib.py:215–285。抽查 2 条轨迹，未复现其自报速度。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">12 · 实验价值</div><h2 class="title">等 token 对比可成为贡献，现有报告已能支撑起步</h2><div class="body-content"><table class="sk report-table"><thead><tr><th>实验维度</th><th>已有能力，可直接用于实验</th><th>建议完善的实验或成本口径</th></tr></thead><tbody><tr><td>同预算收益</td><td>同预算检查点、收益曲线、终评 CI 与尝试产出</td><td>用固定任务集产出设备实测结果</td></tr><tr><td>agent / harness</td><td>Runner 与网关统一用量记录</td><td>第一轮固定模型和 CLI，避免混淆因素</td></tr><tr><td>优化层对比</td><td>T1 / T3 与 T4 授权赛道</td><td>参数搜索基线、技能消融、算子与系统路线</td></tr><tr><td>真实成本</td><td>四类 token、轮次、board_minutes 与预算消耗</td><td>实际 API 费用、构建时长、人工时间</td></tr><tr><td>有效结果</td><td>质量门禁与终评有效标志</td><td>总投入 / 通过质量且达到采用门槛的结果数</td></tr></tbody></table></div><div class="source">本地：experiment.py:627–665、796–825；gateway.py:1–48；metering.py:1–35。成本扩展和消融为建议。</div><aside class="notes">同 token 适合冻结 tokenizer、模型、缓存计量和权重后的比较。跨模型时同时报告美元和设备时间，不将折算 token 当作严格相等计算量。</aside></section>
+<section class="slide"><div class="tag">13 · 评分与基线</div><h2 class="title">借用 HLS 的评分结构，保留端侧配对统计优势</h2><div class="body-content">
+<div class="cards2"><article class="skbox card" data-fill="blue"><h3>可借用：贴近体验的评分</h3><p>HLS 流式请求按 TTFT / TPOT 相对目标的较差项归一化；完整回复和会话使用相应完成时延。</p><p>端侧应补充首段非空 PCM、音频连续性、内存峰值、热稳态和共存体验。</p></article><article class="skbox card" data-fill="orange"><h3>需补强：与你的实验问题匹配</h3><p>HLS 的生产引擎基线并非所有设置都额外调优。产品采用应同时比较出厂默认与合理调优基线。</p><p>正式门槛继续使用现有配对 CI 与冻结质量规则；几何平均只作为汇总。</p></article></div><div class="callout">用固定到达过程、真实响应长度和足够持续时间揭示排队；单请求最快值不能回答生产负载表现。</div></div><div class="source"><a href="https://github.com/humanityslastsystem/hls/blob/39cd872cd1d340a38a0673a46b45a6e2c2542008/docs/scoring.md" target="_blank" rel="noopener">HLS 评分公式与基线归属</a>；<a href="https://syfi.cs.washington.edu/blog/2026-11-20-introducing-hls/">官方博客的基线说明</a>；本地 decide.py:18–80。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">14 · 产品交付</div><h2 class="title">F3 通过仍需 KO 登记，才能进入正式采用链</h2><div class="body-content">
+<p>agentdp_port.py 明确写明：当前 verdict=accepted 表示 AgentOpt 的板上 F3 采用记录；W5 仍从 Kernel Optimizer 读取候选，必须先登记候选。</p>
+<div class="codeblock">F3 候选 → 独立终评 → candidate / evidence manifest
+        → KO 候选登记 → W5 正式回归 → W6 召回与部署
+
+manifest 建议绑定：
+task / candidate / baseline / environment 哈希
+artifact digest + verifier 版本 + trace / 统计证据
+授权层、质量范围、终评结果与回退版本</div>
+<div class="callout">优先接通已有系统的交接。HLS 的冻结提交与全新环境评估可以作为产物可复现性的参考。</div></div><div class="source">本地 agentopt/agentdp_port.py:1–14、61–77；README.md:370–388；<a href="https://github.com/humanityslastsystem/hls/blob/39cd872cd1d340a38a0673a46b45a6e2c2542008/src/hls/package/integrity.py" target="_blank" rel="noopener">HLS 打包完整性代码</a>。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">15 · 实施顺序</div><h2 class="title">先得到可信结果，再扩大任务和优化空间</h2><div class="body-content"><table class="sk report-table"><thead><tr><th>优先级</th><th>最小可交付改变</th><th>验收标准</th></tr></thead><tbody><tr><td>P0</td><td>场景契约与任务感知 Verifier</td><td>同一契约生成任务说明与评测；强验证能拒绝已知坏候选</td></tr><tr><td>P0</td><td>完成小任务集的真机独立终评</td><td>A/A 有效、留出集通过、产物身份完整、可复核统计</td></tr><tr><td>P1</td><td>补齐 KO 登记和 W5/W6 交接</td><td>通过验收的同一产物进入部署链，身份连续可追踪</td></tr><tr><td>P1</td><td>结构方案试探与异常回归闭环</td><td>每个架构选择有比较证据；相关已知错误回归通过</td></tr><tr><td>P2</td><td>HLS 轨迹经验提取与技能消融</td><td>有 / 无策略在同预算重复试验中产生可复核差异</td></tr></tbody></table></div><div class="source">优先级是本次评估的工程判断；没有自动改源码、启动设备测试或推送发布。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">16 · 最小验证方案</div><h2 class="title">先固定三类端侧任务，检验框架增益</h2><div class="body-content"><table class="sk report-table"><thead><tr><th>任务</th><th>主要比较</th><th>不可省略的覆盖</th></tr></thead><tbody><tr><td>Omni 配置 / 流水</td><td>T1 搜索 → T3 结构；现有质量门禁 → 强验证</td><td>完整输出、多轮 / 缓存、首 PCM 与总时延、热稳态</td></tr><tr><td>视觉模型部署</td><td>合理调优配置 → 允许的模型 / 放置候选</td><td>预后处理冻结、检测质量、输入尺寸与共存资源</td></tr><tr><td>MNN kernel / 子图</td><td>原实现 → LEKA / agent 候选，比较端到端收益</td><td>shape 桶、逐输出、计时实际命中与无回退</td></tr></tbody></table><p style="margin-top:24px">建议每条件至少 3 次独立优化重复，固定模型 / harness 和预算；测量次数沿用噪声基线与现有终评规则确定。比较默认、调优和候选三种基线关系。</p><p class="muted">仅设计验证方案：本次没有下载模型、连接板卡或执行这些实验。</p></div><div class="source">复用 agentopt/experiment.py、experiment_evidence.py、board_ssh.py 与既有区域执行协议。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">17 · 贡献判断</div><h2 class="title">有潜力的贡献，是低资源异构约束下的验证与决策</h2><div class="body-content">
+<div class="cards3"><article class="skbox card" data-fill="blue"><h3>研究贡献候选</h3><p>同预算比较“系统结构优化”与“kernel 优化”的收益和成功率。</p><p class="small">用任务矩阵、重复试验和独立终评检验，尚未形成研究结论。</p></article><article class="skbox card" data-fill="blue"><h3>架构贡献候选</h3><p>用能力感知 Verifier，统一可观测量差异很大的 CPU / GPU / NPU。</p><p class="small">公开能力不足时保留证据局限，保证验收口径清楚。</p></article><article class="skbox card" data-fill="orange"><h3>产品贡献候选</h3><p>把通过质量和性能门槛的产物，接进实际验收、回退与部署链。</p><p class="small">长期资产是任务、失败机制和带条件的验证经验。</p></article></div><div class="callout">这些方向可形成差异化；仅凭 agent + skills + benchmark 的组合，还不能证明新颖性或竞争优势。</div></div><div class="source">本文架构与产品判断。若要形成论文主张，仍需专项相关工作检索、消融和端侧设备结果。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">18 · 采用边界</div><h2 class="title">借鉴方法与协议，不整体搬入 HLS 的基础设施</h2><div class="body-content">
+<div class="cards2"><article class="skbox card" data-fill="blue"><h3>建议吸收</h3><ul><li>类型化任务契约和能力检查</li><li>计时轨迹对应的正确性验证</li><li>冻结产物与干净环境复评</li><li>代表性负载、异常复盘与结构试探</li><li>ATIF 作为轨迹交换格式的参考</li></ul></article><article class="skbox card" data-fill="orange"><h3>保持你自己的产品选择</h3><ul><li>继续复用 MNN / RKNN / LEKA 和现有引擎</li><li>用小规模板卡执行器替代集群调度需求</li><li>按契约允许量化和批准组件替换</li><li>保留配对统计、板级租约与发布交接</li><li>性能收益由本地真机结果证明</li></ul></article></div></div><div class="source"><a href="https://github.com/humanityslastsystem/hls/blob/39cd872cd1d340a38a0673a46b45a6e2c2542008/docs/tasks.md" target="_blank" rel="noopener">HLS tasks / resources</a>；本地 docs/方案_v0.4.md:0–5 节。HLS 的从零构建限制服务其能力评测目标。</div><aside class="notes"></aside></section>
+<section class="slide"><div class="tag">19 · 证据索引与限制</div><h2 class="title">结论来自源码与材料；框架增益还需要设备实验</h2><div class="body-content">
+<div class="cards2"><div><h3>远程一手材料</h3><p class="tiny"><a href="https://syfi.cs.washington.edu/blog/2026-11-20-introducing-hls/">作者博客镜像</a>：方法与失败模式<br><a href="https://github.com/humanityslastsystem/hls/blob/39cd872cd1d340a38a0673a46b45a6e2c2542008/docs/tasks.md" target="_blank" rel="noopener">docs/tasks.md</a>：任务与环境<br><a href="https://github.com/humanityslastsystem/hls/blob/39cd872cd1d340a38a0673a46b45a6e2c2542008/docs/scoring.md" target="_blank" rel="noopener">docs/scoring.md</a>：门禁与评分<br><a href="https://github.com/humanityslastsystem/hls/blob/39cd872cd1d340a38a0673a46b45a6e2c2542008/docs/adding-a-task.md" target="_blank" rel="noopener">docs/adding-a-task.md</a>：任务扩展<br><a href="https://github.com/humanityslastsystem/hls/blob/39cd872cd1d340a38a0673a46b45a6e2c2542008/docs/wire-protocol.md" target="_blank" rel="noopener">docs/wire-protocol.md</a>：实际输出协议<br><a href="https://github.com/humanityslastsystem/hls/blob/39cd872cd1d340a38a0673a46b45a6e2c2542008/src/hls/verify/verifiers.py" target="_blank" rel="noopener">src/hls/verify/verifiers.py</a>：验证器<br><a href="https://huggingface.co/datasets/shg8/hls-trajectories">shg8/hls-trajectories</a>：数据卡与两条抽查轨迹</p><h3>本地源码范围</h3><p class="tiny">README、docs 核心方案与接口；contracts、loop、decide、board_ssh、experiment、gateway、metering、skills_lib、agentdp_port。</p></div><div><h3>明确的证据界限</h3><p class="tiny">HLS 官网受访问限制，使用作者同文镜像、GitHub 固定提交和 HF API 交叉核对。</p><p class="tiny">两条轨迹的 agent 自报完成 / 速度，不等于独立评分；未把轨迹自述用于验证加速数字。</p><p class="tiny">本次未复现 HLS、未运行 Ai-Interface 测试或板上实验。源码存在、协议已定义、真实设备通过是三种不同状态。</p><h3>审查快照</h3><p class="tiny">Ai-Interface：8d6979d9a14d<br>HLS：39cd872cd1d3<br>HF：7f1d110735c0<br>日期：2026-11-26</p></div></div></div><div class="source">图形以可编辑 SVG / HTML 绘制；复用 sketch-html-deck 离线控制器；系统楷体 / PingFang 字体回退。</div><aside class="notes"></aside></section>
+</main>
+
+<div id="notes"></div>
+<div class="ui">
+  <button id="bPrev" title="上一页（←）">‹ 上一页</button>
+  <span class="pg" id="pg">1 / 1</span>
+  <button id="bNext" title="下一页（→）">下一页 ›</button>
+  <button id="bOv" title="总览（O）">总览</button>
+  <button id="bNotes" title="演讲备注（N）">备注</button>
+  <button id="bScroll" title="滚动浏览（S）">滚动</button>
+  <button id="bFs" title="全屏（F）">全屏</button>
+</div>
+
+<script>
+/* ---------- hand-drawn (rough) renderer for inline SVG ---------- */
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const f=n=>Math.round(n*10)/10;
+let uid=0;
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function rl(x1,y1,x2,y2,R,k,over){
+  const len=Math.hypot(x2-x1,y2-y1)||1, ux=(x2-x1)/len, uy=(y2-y1)/len, nx=-uy, ny=ux;
+  const off=Math.min(0.8+len*0.01,2.4)*k, j=()=>(R()*2-1)*off;
+  const ov=over?(0.02+R()*0.05)*Math.min(len,140):0;
+  const sx=x1-ux*ov*R()+j()*.5, sy=y1-uy*ov*R()+j()*.5, ex=x2+ux*ov*R()+j()*.5, ey=y2+uy*ov*R()+j()*.5;
+  const bow=(R()*2-1)*Math.min(len*0.012,3.2)*k, t1=0.25+R()*0.15, t2=0.6+R()*0.15;
+  const c1x=x1+(x2-x1)*t1+nx*bow+j()*.6, c1y=y1+(y2-y1)*t1+ny*bow+j()*.6;
+  const c2x=x1+(x2-x1)*t2+nx*bow+j()*.6, c2y=y1+(y2-y1)*t2+ny*bow+j()*.6;
+  return `M${f(sx)} ${f(sy)}C${f(c1x)} ${f(c1y)} ${f(c2x)} ${f(c2y)} ${f(ex)} ${f(ey)}`;
+}
+function curve(p){
+  let d=`M${f(p[0][0])} ${f(p[0][1])}`;
+  for(let i=0;i<p.length-1;i++){
+    const p0=p[i-1]||p[i],p1=p[i],p2=p[i+1],p3=p[i+2]||p2;
+    d+=`C${f(p1[0]+(p2[0]-p0[0])/6)} ${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)} ${f(p2[1]-(p3[1]-p1[1])/6)} ${f(p2[0])} ${f(p2[1])}`;
+  }
+  return d;
+}
+function rEllipse(cx,cy,rx,ry,R,k){
+  const n=Math.max(12,Math.round((rx+ry)/7)), start=R()*Math.PI*2, extra=0.28+R()*0.25, pts=[];
+  for(let i=0;i<=n;i++){const a=start+(Math.PI*2+extra)*i/n, q=1+(R()*2-1)*0.022*k; pts.push([cx+Math.cos(a)*rx*q, cy+Math.sin(a)*ry*q]);}
+  return curve(pts);
+}
+function sample(el){
+  const L=el.getTotalLength(), n=Math.max(4,Math.ceil(L/9)), pts=[];
+  for(let i=0;i<=n;i++){const p=el.getPointAtLength(L*i/n); pts.push([p.x,p.y]);}
+  return pts;
+}
+function wob(pts,R,k){
+  const ph1=R()*6.28, ph2=R()*6.28, amp=0.85*k, n=pts.length-1||1, out=[];
+  for(let i=0;i<pts.length;i++){
+    const o=pts[Math.max(i-1,0)], q=pts[Math.min(i+1,pts.length-1)];
+    let dx=q[0]-o[0], dy=q[1]-o[1]; const d=Math.hypot(dx,dy)||1; dx/=d; dy/=d;
+    const t=i/n, w=amp*(Math.sin(t*8.2+ph1)+0.5*Math.sin(t*19.5+ph2));
+    out.push([pts[i][0]-dy*w, pts[i][1]+dx*w]);
+  }
+  return out;
+}
+function mk(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const a in attrs)e.setAttribute(a,attrs[a]);if(parent)parent.appendChild(e);return e;}
+function col(c){return(!c||c==='none'||c==='transparent'||/rgba\(0, 0, 0, 0\)/.test(c))?null:c;}
+function hachure(el,g,color,R,k){
+  const bb=el.getBBox(), svg=el.ownerSVGElement;
+  let defs=svg.querySelector('defs'); if(!defs){defs=mk('defs',{}); svg.insertBefore(defs,svg.firstChild);}
+  const id='rkc'+(uid++), cp=mk('clipPath',{id},defs), c=el.cloneNode(false);
+  ['class','id','style','transform'].forEach(a=>c.removeAttribute(a)); cp.appendChild(c);
+  const hg=mk('g',{'clip-path':`url(#${id})`,class:'rkf'},g);
+  const gap=parseFloat(el.dataset.gap||6.5), ang=parseFloat(el.dataset.angle||-41)*Math.PI/180;
+  const cx=bb.x+bb.width/2, cy=bb.y+bb.height/2, D=Math.hypot(bb.width,bb.height)/2+4, ux=Math.cos(ang), uy=Math.sin(ang), nx=-uy, ny=ux;
+  for(let t=-D;t<=D;t+=gap){const px=cx+nx*t, py=cy+ny*t; mk('path',{d:rl(px-ux*D,py-uy*D,px+ux*D,py+uy*D,R,k*.45,false),style:`stroke:${color};stroke-width:1.7;fill:none;opacity:.78`},hg);}
+}
+function roughEl(el,seed){
+  const cs=getComputedStyle(el), stroke=col(cs.stroke), fill=col(cs.fill), sw=parseFloat(cs.strokeWidth)||2;
+  if(!stroke&&!fill) return;
+  const R=mulberry(seed), k=parseFloat(el.dataset.rough||'1'), cls=el.classList, tag=el.tagName.toLowerCase();
+  const g=mk('g',{class:'rg'}); if(el.getAttribute('transform')) g.setAttribute('transform',el.getAttribute('transform'));
+  el.parentNode.insertBefore(g,el);
+  const num=a=>parseFloat(el.getAttribute(a)||0);
+  let strokes=[], fillD=null, endP=null, startP=null;
+  if(tag==='rect'){
+    const x=num('x'),y=num('y'),w=num('width'),h=num('height'),rx=num('rx');
+    if(rx>3){const pts=sample(el), ex=Math.ceil(pts.length*.05), P=pts.concat(pts.slice(1,1+ex)); strokes=[curve(wob(P,R,k)),curve(wob(P,R,k*.8))];}
+    else{for(let p=0;p<2;p++){const q=p?k*.85:k; strokes.push(rl(x,y,x+w,y,R,q,true)+rl(x+w,y,x+w,y+h,R,q,true)+rl(x+w,y+h,x,y+h,R,q,true)+rl(x,y+h,x,y,R,q,true));}
+      const jj=()=>(R()*2-1)*2.2; fillD=`M${f(x+jj())} ${f(y+jj())}L${f(x+w+jj())} ${f(y+jj())}L${f(x+w+jj())} ${f(y+h+jj())}L${f(x+jj())} ${f(y+h+jj())}Z`;}
+  }else if(tag==='circle'||tag==='ellipse'){
+    const cx=num('cx'),cy=num('cy'),rx=tag==='circle'?num('r'):num('rx'),ry=tag==='circle'?num('r'):num('ry');
+    strokes=[rEllipse(cx,cy,rx,ry,R,k),rEllipse(cx,cy,rx,ry,R,k*.8)]; fillD=rEllipse(cx+1.2,cy+1.2,rx,ry,R,k*.4);
+  }else if(tag==='line'){
+    const x1=num('x1'),y1=num('y1'),x2=num('x2'),y2=num('y2');
+    strokes=[rl(x1,y1,x2,y2,R,k,false),rl(x1,y1,x2,y2,R,k*.8,false)]; endP=[[x1,y1],[x2,y2]]; startP=[[x2,y2],[x1,y1]];
+  }else if(tag==='polyline'||tag==='polygon'){
+    const a=el.getAttribute('points').trim().split(/[\s,]+/).map(Number), P=[]; for(let i=0;i<a.length;i+=2)P.push([a[i],a[i+1]]);
+    if(tag==='polygon')P.push(P[0]);
+    for(let p=0;p<2;p++){let d='';for(let i=0;i<P.length-1;i++)d+=rl(P[i][0],P[i][1],P[i+1][0],P[i+1][1],R,p?k*.8:k,tag==='polygon');strokes.push(d);}
+    endP=[P[P.length-2],P[P.length-1]]; startP=[P[1],P[0]];
+  }else if(tag==='path'){
+    const pts=sample(el); strokes=[curve(wob(pts,R,k)),curve(wob(pts,R,k*.7))];
+    endP=[pts[pts.length-2],pts[pts.length-1]]; startP=[pts[1],pts[0]];
+  }else{g.remove();return;}
+  if(fill){
+    if(cls.contains('hach')) hachure(el,g,fill,R,k);
+    else if(fillD) mk('path',{d:fillD,class:'rkf',style:`fill:${fill};stroke:none`},g);
+    else{const c=el.cloneNode(false); ['class','id','style','transform'].forEach(a=>c.removeAttribute(a)); c.setAttribute('class','rkf'); c.setAttribute('style',`fill:${fill};stroke:none`); c.setAttribute('transform','translate(1.5 1.5)'); g.appendChild(c);}
+  }
+  if(stroke){
+    const dash=cls.contains('dash');
+    strokes.forEach((d,i)=>mk('path',{d,class:'rk'+(dash?' nodraw':''),style:`stroke:${stroke};stroke-width:${i?sw*.7:sw};fill:none;opacity:${i?.7:1}`+(dash?';stroke-dasharray:7 8':'')},g));
+    const head=(pp)=>{const [a,b]=pp, ang=Math.atan2(b[1]-a[1],b[0]-a[0]), s=Math.max(11,sw*4.6);
+      [ang+2.6,ang-2.6].forEach(t=>mk('path',{d:rl(b[0],b[1],b[0]+Math.cos(t)*s,b[1]+Math.sin(t)*s,R,.4,false),class:'rk',style:`stroke:${stroke};stroke-width:${sw};fill:none`},g));};
+    if(endP&&(cls.contains('arr')||cls.contains('arr2'))) head(endP);
+    if(startP&&cls.contains('arr2')) head(startP);
+  }
+  el.style.display='none';
+}
+window.Rough={roughEl};
+})();
+
+/* ---------- deck controller ---------- */
+(function(){
+const deck=document.getElementById('deck'), slides=[...deck.querySelectorAll('.slide')], N=slides.length;
+const pg=document.getElementById('pg'), prog=document.getElementById('prog'), notes=document.getElementById('notes');
+const params=new URLSearchParams(location.search), noAnim=params.has('static')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur=0;
+slides.forEach((s,i)=>{ if(i>0){const ft=document.createElement('div'); ft.className='foot'; ft.innerHTML=`<span></span><span>${i+1} / ${N}</span>`; ft.firstChild.textContent=deck.dataset.footer; s.appendChild(ft);} });
+function fit(){
+  const s=Math.min(innerWidth/1280,innerHeight/720)*0.985;
+  deck.style.transform=`translate(-50%,-50%) scale(${s})`;
+  document.documentElement.style.setProperty('--z',Math.min(1,(innerWidth-24)/1280));
+}
+function addOverlay(el){
+  const w=el.offsetWidth, h=el.offsetHeight; if(!w||!h) return;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','sk ov'); svg.setAttribute('width',w+14); svg.setAttribute('height',h+14);
+  const r=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  r.setAttribute('x',7); r.setAttribute('y',7); r.setAttribute('width',w); r.setAttribute('height',h);
+  const fc=el.dataset.fill; if(fc) r.setAttribute('class','f-'+fc);
+  svg.appendChild(r); el.insertBefore(svg,el.firstChild);
+}
+function animateIn(s){
+  if(noAnim||document.body.classList.contains('overview')||document.body.classList.contains('scroll')) return;
+  const ps=[...s.querySelectorAll('path.rk:not(.nodraw)')], fs=[...s.querySelectorAll('.rkf')];
+  ps.forEach(p=>{const L=+p.dataset.len||0; p.style.transition='none'; p.style.strokeDasharray=L+' '+L; p.style.strokeDashoffset=L;});
+  fs.forEach(e=>{e.style.transition='none'; e.style.opacity=0;});
+  s.getBoundingClientRect();
+  const step=Math.min(0.012, 0.9/Math.max(ps.length,1));
+  ps.forEach((p,i)=>{p.style.transition=`stroke-dashoffset .6s ease-out ${(i*step).toFixed(3)}s`; p.style.strokeDashoffset=0;});
+  fs.forEach((e,i)=>{e.style.transition=`opacity .7s ease ${Math.min(i*0.02,0.6).toFixed(2)}s`; e.style.opacity=1;});
+}
+function show(i){
+  i=Math.max(0,Math.min(N-1,i)); slides[cur].classList.remove('active'); cur=i; slides[i].classList.add('active');
+  if(location.hash!=='#'+(i+1)) history.replaceState(null,'','#'+(i+1));
+  pg.textContent=`${i+1} / ${N}`; prog.style.width=((i+1)/N*100)+'%';
+  const n=slides[i].querySelector('aside.notes'); notes.innerHTML=`<b>第 ${i+1} 页备注</b><br>`+(n?n.innerHTML:'（本页无备注）');
+  animateIn(slides[i]);
+}
+function setMode(m){
+  document.body.classList.remove('overview','scroll');
+  if(m) document.body.classList.add(m);
+  if(m==='scroll') slides[cur].scrollIntoView();
+  if(!m){ fit(); show(cur); }
+}
+function toggleFs(){ if(!document.fullscreenElement) document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); else document.exitFullscreen&&document.exitFullscreen(); }
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  const k=e.key, mode=document.body.classList.contains('overview')?'ov':document.body.classList.contains('scroll')?'sc':'';
+  if(k==='o'||k==='O'){ setMode(mode==='ov'?null:'overview'); return; }
+  if(k==='s'||k==='S'){ setMode(mode==='sc'?null:'scroll'); return; }
+  if(k==='n'||k==='N'){ document.body.classList.toggle('shownotes'); return; }
+  if(k==='f'||k==='F'){ toggleFs(); return; }
+  if(k==='Escape'&&mode){ setMode(null); return; }
+  if(mode) return;
+  if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k)){ e.preventDefault(); show(cur+1); }
+  else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)){ e.preventDefault(); show(cur-1); }
+  else if(k==='Home') show(0); else if(k==='End') show(N-1);
+});
+slides.forEach((s,i)=>s.addEventListener('click',()=>{ if(document.body.classList.contains('overview')){ setMode(null); show(i);} }));
+document.getElementById('bPrev').onclick=()=>show(cur-1);
+document.getElementById('bNext').onclick=()=>show(cur+1);
+document.getElementById('bOv').onclick=()=>setMode(document.body.classList.contains('overview')?null:'overview');
+document.getElementById('bNotes').onclick=()=>document.body.classList.toggle('shownotes');
+document.getElementById('bScroll').onclick=()=>setMode(document.body.classList.contains('scroll')?null:'scroll');
+document.getElementById('bFs').onclick=toggleFs;
+function pagingMode(){
+  return !document.body.classList.contains('scroll') && !document.body.classList.contains('overview');
+}
+let touchStart;
+deck.addEventListener('touchstart', e=>{
+  const t=e.touches[0];
+  touchStart=e.touches.length===1 && pagingMode() ? {x:t.clientX,y:t.clientY} : null;
+},{passive:true});
+deck.addEventListener('touchcancel', ()=>{ touchStart=null; },{passive:true});
+deck.addEventListener('touchend', e=>{
+  if(!touchStart) return;
+  const t=e.changedTouches[0], dx=t.clientX-touchStart.x, dy=t.clientY-touchStart.y;
+  touchStart=null;
+  if(pagingMode() && Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)) show(cur+(dx<0?1:-1));
+},{passive:true});
+
+// A trackpad emits a burst of wheel events, including momentum after finger release.
+let wheelDistance=0, wheelTurned=false, lastWheel=-Infinity;
+deck.addEventListener('wheel', e=>{
+  if(!pagingMode() || e.ctrlKey || Math.abs(e.deltaX)<=Math.abs(e.deltaY)) return;
+  for(let el=e.target; el && el!==deck; el=el.parentElement){
+    if(el.scrollWidth>el.clientWidth && /^(auto|scroll)$/.test(getComputedStyle(el).overflowX)) return;
+  }
+  e.preventDefault();
+  const now=performance.now();
+  if(now-lastWheel>180){ wheelDistance=0; wheelTurned=false; }
+  lastWheel=now;
+  const unit=e.deltaMode===1?16:e.deltaMode===2?innerWidth:1;
+  wheelDistance+=e.deltaX*unit;
+  if(!wheelTurned && Math.abs(wheelDistance)>=50){
+    wheelTurned=true;
+    show(cur+(wheelDistance>0?1:-1));
+  }
+},{passive:false});
+let idle; document.addEventListener('mousemove',()=>{ document.body.classList.remove('idle'); clearTimeout(idle); idle=setTimeout(()=>document.body.classList.add('idle'),2600); });
+window.addEventListener('resize',fit);
+async function init(){
+  document.body.classList.add('measuring');
+  try{ await document.fonts.load('20px "XLHand"','汉A'); await document.fonts.ready; }catch(e){}
+  document.querySelectorAll('.skbox').forEach(addOverlay);
+  let seed=1;
+  document.querySelectorAll('svg.sk').forEach(svg=>{
+    [...svg.querySelectorAll('rect,circle,ellipse,line,polyline,polygon,path')].forEach(el=>{
+      if(el.closest('defs,clipPath')||el.classList.contains('nr')||el.classList.contains('rk')||el.classList.contains('rkf')) return;
+      try{ window.Rough.roughEl(el,(seed++)*7919+13); }catch(err){ console.warn('rough',err); }
+    });
+  });
+  document.querySelectorAll('path.rk').forEach(p=>{ try{ p.dataset.len=Math.ceil(p.getTotalLength()); }catch(e){} });
+  document.body.classList.remove('measuring');
+  fit();
+  const h=parseInt((location.hash||'').slice(1),10);
+  show(isNaN(h)?0:h-1);
+  if(params.has('scroll')) setMode('scroll');
+  if(params.has('overview')) setMode('overview');
+  document.body.setAttribute('data-ready','1');
+  idle=setTimeout(()=>document.body.classList.add('idle'),3000);
+}
+init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,713 @@
+<!doctype html><html lang="zh-CN" data-register="blueprint"><head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AgentDP 接入 Jetson：增量需求与代码适配清单</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M18 40V24l14-8 14 8v16l-14 8-14-8Z' fill='none' stroke='%23fbbf24' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%2338bdf8'/%3E%3C/svg%3E"><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style data-ve-kit>
+/* visual-explainer kit. The renderer inlines this file at <link rel="stylesheet" data-ve-kit>.
+   Tokens sit in :where(), so a page's own :root rules (topic motif, a named palette) always win.
+   A page picks its register with <html data-register="instrument|blueprint|paper|editorial">; Instrument is the default. */
+
+/* scale, shared by every register */
+:where(:root) {
+  color-scheme: light dark;
+  --t-label: .75rem; --t-small: .875rem; --t-body: 1rem; --t-lead: 1.25rem; --t-h2: 1.625rem; --t-h1: clamp(2.25rem, 5.5vw, 4rem);
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4.5rem;
+  --r-1: 4px; --r-2: 10px;
+  --ease: cubic-bezier(.16,1,.3,1); --fast: 150ms; --med: 300ms; --slow: 500ms;
+}
+
+/* Instrument (default): Geist, near-black and amber; dark first */
+:where(:root) {
+  --bg: #0b0d0c; --surface: #121614; --border: #1f2522; --border-bright: #5e6662;
+  --text: #e6ebe8; --text-dim: #919d97; --accent: #f2a93b; --accent-dim: rgba(242,169,59,.14);
+  --ok: #6fcf97; --warn: #e8c547; --risk: #ef6f5c; --info: #6cb6e0;
+  --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  --font-body: 'Geist', 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-display: var(--font-body); --display-weight: 600;
+  --stage: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 13%, transparent) 1px, transparent 1.5px) 0 0 / 20px 20px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root) {
+    --bg: #f4f5f3; --surface: #ffffff; --border: #dfe3e0; --border-bright: #888e8b;
+    --text: #121614; --text-dim: #545e59; --accent: #955700; --accent-dim: rgba(149,87,0,.12);
+    --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890;
+    --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  }
+}
+
+/* Blueprint: IBM Plex, blue-black, a 24px line grid on the stage, r-1 everywhere; dark first */
+:where(:root[data-register="blueprint"]) {
+  --bg: #0d1520; --surface: #132031; --border: #22324a; --border-bright: #596b87;
+  --text: #e3ecf5; --text-dim: #92a6bb; --accent: #ffb547; --accent-dim: rgba(255,181,71,.14);
+  --ok: #6fd3a0; --warn: #e8d36a; --risk: #ff7b6b; --info: #7cc0f0;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --r-2: 4px;
+  --stage: linear-gradient(color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root[data-register="blueprint"]) {
+    --bg: #f2f6fa; --surface: #ffffff; --border: #d6e0ea; --border-bright: #818f9e;
+    --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --accent-dim: rgba(163,71,0,.12);
+    --ok: #1c7443; --warn: #776300; --risk: #b0341e; --info: #145f99;
+  }
+}
+
+/* Paper: Newsreader headings over Atkinson Hyperlegible, ink blue; light first */
+:where(:root[data-register="paper"]) {
+  --bg: #f7f7f4; --surface: #ffffff; --border: #e3e3dc; --border-bright: #8e8e8a;
+  --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --accent-dim: rgba(44,76,208,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Atkinson Hyperlegible Next', 'Segoe UI', sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --font-display: 'Newsreader', Georgia, serif; --display-weight: 500;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="paper"]) {
+    --bg: #111316; --surface: #181b1f; --border: #262a30; --border-bright: #62676c;
+    --text: #e8e8e3; --text-dim: #9ba1a9; --accent: #93a6ff; --accent-dim: rgba(147,166,255,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f0806b; --info: #6fb8dc;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* Editorial: Instrument Serif display over Instrument Sans; light first */
+:where(:root[data-register="editorial"]) {
+  --bg: #fbfbf9; --surface: #f1f0ec; --border: #e2e0da; --border-bright: #8c8a85;
+  --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --accent-dim: rgba(204,52,24,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Instrument Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Instrument Serif', Georgia, serif; --display-weight: 400;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="editorial"]) {
+    --bg: #0f0f0f; --surface: #1a1a19; --border: #2b2a28; --border-bright: #696763;
+    --text: #f2f0eb; --text-dim: #a4a19b; --accent: #ff6e50; --accent-dim: rgba(255,110,80,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f57fa2; --info: #7cb8e8;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* base */
+html { font-size: 17px; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 400 var(--t-body)/1.6 var(--font-body); text-wrap: pretty; font-kerning: normal; font-synthesis: none; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-dim); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { max-width: 64rem; margin: 0 auto; padding: var(--s-8) var(--s-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
+section, figure, header { min-width: 0; }
+header { display: grid; gap: var(--s-4); }
+header + figure { margin-top: calc(var(--s-6) - var(--s-8)); }
+/* text-box trims to cap height and baseline, so gaps are measured from the letters, not the line box */
+h1, h2, .kpi .val { text-box: trim-both cap alphabetic; }
+h1 { font-size: var(--t-h1); line-height: 1.05; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.035em; text-wrap: balance; max-width: 16ch; margin-bottom: var(--s-2); }
+h1 .num { color: var(--accent); font-variant-numeric: tabular-nums; }
+h2 { font-size: var(--t-h2); line-height: 1.2; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.015em; text-wrap: balance; }
+/* section opener: hairline, mono label in columns 1–3, h2 in 4–12, on one baseline */
+.sec-head { display: grid; gap: var(--s-3) var(--s-5); align-items: baseline; border-top: 1px solid var(--border); padding-top: var(--s-5); margin-bottom: var(--s-6); }
+@media (min-width: 52rem) { .sec-head { grid-template-columns: 3fr 9fr; } }
+/* the other opener, a bare label above the h2, gets the same gaps, so the h2 never sits on the figure below */
+section > .ve-label:has(+ h2) { margin-bottom: var(--s-3); }
+section > h2 { margin-bottom: var(--s-6); }
+h3 { font-size: var(--t-body); line-height: 1.3; font-weight: 600; }
+.eyebrow { display: flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.eyebrow::before { content: ''; width: 1.25rem; height: 2px; background: currentColor; }
+.ve-label { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.caps { text-transform: uppercase; letter-spacing: .08em; font-weight: 600; color: var(--text); }
+.lead { font-size: var(--t-lead); line-height: 1.5; color: var(--text-dim); max-width: 44ch; }
+.lead b { color: var(--text); font-weight: 600; }
+.meta { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.unit { font-size: .5em; font-weight: 500; color: var(--text-dim); letter-spacing: 0; }
+code { font: .875em var(--font-mono); font-variant-ligatures: none; }
+
+/* figure: the stage is a faint dot grid, so nodes read as objects placed on it */
+.frame { background: var(--stage), var(--bg); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-5); overflow-x: auto; }
+figcaption { font-size: var(--t-body); color: var(--text-dim); margin-top: var(--s-3); max-width: 65ch; }
+.fig-n { font: 600 var(--t-label) var(--font-mono); color: var(--text); margin-right: var(--s-2); }
+
+/* diagram kit (references/diagrams.md) */
+/* min-width keeps 14-unit labels >= 12px as rendered; narrow screens scroll the frame instead. kit/render.mjs sets --ve-min for a viewBox wider than 816. */
+.ve-svg { width: 100%; min-width: var(--ve-min, 700px); height: auto; display: block; font: 500 17px var(--font-body); }
+.ve-n .sh { fill: url(#ve-node); stroke: var(--border-bright); stroke-width: 1.5; filter: drop-shadow(0 6px 14px var(--lift)); transition: stroke var(--fast) var(--ease), opacity var(--med) var(--ease); }
+.ve-n .lid { fill: var(--node-top); }
+.ve-n.is-key .sh { fill: color-mix(in srgb, var(--accent) 11%, var(--surface)); stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--accent) var(--halo), transparent)); }
+.ve-n text { fill: var(--text); text-anchor: middle; dominant-baseline: central; font-weight: 600; }
+.ve-n .sub { fill: var(--text-dim); font: 500 14px var(--font-mono); }
+.ve-n .gl { fill: none; stroke: var(--text-dim); stroke-width: 1.5; stroke-linejoin: round; }
+.ve-n .ve-kind { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.ve-n.is-key .gl { stroke: var(--accent); }
+.ve-e { fill: none; stroke: var(--text-dim); stroke-width: 1.75; marker-end: url(#ve-ah); }
+.ve-e.is-hot { stroke: var(--accent); stroke-width: 2.75; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.ve-e.is-async { stroke-dasharray: 6 5; }
+.ve-el { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+.ve-el.l { text-anchor: end; } .ve-el.r { text-anchor: start; }
+/* a dashed boundary around a group, with a mono tag in its corner */
+.ve-bnd { fill: none; stroke: var(--border-bright); stroke-width: 1; stroke-dasharray: 6 5; }
+.ve-bnd-t { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+/* a slot in a queue or worker pool; .is-on fills it (.on is the stepper's) */
+.ve-slot { fill: var(--surface); stroke: var(--border-bright); stroke-width: 1.25; }
+.ve-slot.is-on { fill: var(--accent-dim); stroke: var(--accent); stroke-width: 1.75; }
+/* chart axes and ticks, and their labels */
+.ve-axis { fill: none; stroke: var(--border-bright); stroke-width: 1; }
+.ve-axis-t { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; font-variant-numeric: tabular-nums; }
+/* <ve-flow> on a page: its labels stay at 12 px or more, and a small drawing grows no more than 1.3× (kit/flow.mjs sets both) */
+.ve-svg.ve-flow { min-width: var(--min); max-width: var(--max); }
+/* flags on <ve-flow> parts: new, gone (an arrow also gets ✕) */
+.ve-n.is-new .sh { stroke: var(--ok); stroke-dasharray: 6 4; }
+.ve-n.is-gone .sh { stroke: var(--risk); stroke-dasharray: 3 4; opacity: .7; }
+.ve-n.is-gone text { text-decoration: line-through; }
+.ve-e.is-new { stroke: var(--ok); }
+.ve-e.is-gone { stroke: var(--risk); stroke-dasharray: 3 4; }
+.ve-x { fill: var(--risk); font: 600 16px var(--font-mono); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; }
+/* <ve-stack>: one bar split in proportion; labels under their segments */
+.ve-stack rect { fill: color-mix(in srgb, var(--text) 9%, var(--surface)); stroke: var(--border-bright); stroke-width: 1.5; }
+.ve-stack rect.hot { fill: var(--accent-dim); stroke: var(--accent); }
+.ve-stack text { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+
+/* numbered callouts and edge numbers (references/diagrams.md): .now fills the current one; .q keeps an edge number quiet until its step */
+.ve-co circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.75; }
+.ve-co text { fill: var(--accent); font: 600 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+.ve-co.now circle { fill: var(--accent); } .ve-co.now text { fill: var(--surface); }
+.ve-co.q circle { stroke: var(--border-bright); } .ve-co.q text { fill: var(--text-dim); }
+.ve-co.q.now circle { fill: var(--accent); stroke: var(--accent); } .ve-co.q.now text { fill: var(--surface); }
+
+/* dimension lines (references/diagrams.md) */
+.ve-dim path { fill: none; stroke-width: 1; } .ve-dim .ext { stroke: var(--border-bright); } .ve-dim .ln { stroke: var(--text-dim); }
+.ve-dim text { fill: var(--text); font: 500 14px var(--font-mono); text-anchor: middle; }
+.ve-dim.is-key .ln { stroke: var(--accent); } .ve-dim.is-key text { fill: var(--accent); }
+
+/* flow dots: they travel under the nodes, so a dot enters a box and leaves from the far side */
+[data-flow] { fill: none; stroke: none; }
+.ve-dots circle { fill: var(--text); }
+.ve-dots .hit { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); }
+.ve-steps:not(.is-full) .ve-dots { display: none; }
+
+/* linked highlighting: same data-ref lights up together */
+/* Dim shapes, never text below 4.5:1: unlit labels drop to --text-dim instead of fading. */
+.ve-ref { text-decoration: underline dotted var(--text-dim) 1px; text-underline-offset: .22em; border-radius: var(--r-1); transition: background var(--fast) var(--ease); }
+.ve-ref.is-lit { background: var(--accent-dim); text-decoration-color: var(--accent); }
+svg [data-ref] { transition: opacity var(--med) var(--ease); }
+svg.has-lit path[data-ref]:not(.is-lit), svg.has-lit g[data-ref]:not(.is-lit) .sh { opacity: .25; }
+svg.has-lit g[data-ref]:not(.is-lit) text, svg.has-lit text[data-ref]:not(.is-lit) { fill: var(--text-dim); }
+.ve-n.is-lit .sh { stroke: var(--accent); }
+.ve-e.is-lit { stroke: var(--accent); }
+.ve-el.is-lit { fill: var(--text); }
+.case.is-lit { border-color: var(--accent); }
+
+/* stepper / scene player */
+/* Future steps: shapes stay as a faint outline; their labels are hidden, not faded to an unreadable gray. */
+.ve-steps [data-s] { transition: opacity var(--slow) var(--ease), stroke-dashoffset var(--slow) var(--ease); }
+.ve-steps [data-s]:not(.on) { opacity: .15; }
+.ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 0; }
+.ve-steps path[pathLength][data-s] { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ve-steps path[pathLength][data-s].on { stroke-dashoffset: 0; }
+.ve-steps .ve-n.now > .sh { stroke: var(--accent); }
+/* replay: the edges that fired light until the full picture, and each token runs its path once, after --d; edges and nodes still show the step without tokens */
+.ve-steps:not(.is-full) .ve-e.now { stroke: var(--accent); stroke-width: 2.75; }
+.ve-tok { fill: var(--accent); visibility: hidden; }
+.ve-steps:not(.is-still) .ve-tok.now { visibility: visible; animation: ve-run var(--dur, 900ms) ease-in-out var(--d, 0ms) both; }
+@keyframes ve-run { from { offset-distance: 0%; opacity: 0; } 10%, 75% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
+/* a part that comes and goes (a queued job, a busy slot): shown only on the steps its data-s lists, arriving after --d */
+.ve-steps .ve-at { transition: opacity var(--med) var(--ease); }
+.ve-steps .ve-at:not(.now) { opacity: 0; }
+.ve-steps .ve-at.now { transition-delay: var(--d, 0ms); }
+/* a changing value: one text per step at one spot; the latest step's shows, swapped without a crossfade */
+.ve-steps .ve-vals text { transition: none; }
+.ve-vals text.on:has(~ text.on) { opacity: 0; }
+.ve-player { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-4); }
+.ve-cap { grid-column: 1 / -1; list-style: none; padding: 0; min-height: 3.2em; }
+.ve-cap li::before { content: attr(data-n); font: 600 var(--t-label) var(--font-mono); color: var(--accent); margin-right: var(--s-3); font-variant-numeric: tabular-nums; }
+.ve-player input { accent-color: var(--accent); min-width: 0; }
+button { font: 500 var(--t-small) var(--font-mono); color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); cursor: pointer; transition: border-color var(--fast) var(--ease); }
+button:hover, button:focus-visible { border-color: var(--accent); }
+
+/* KPI strip: one frame, cells split by hairlines, each number with its picture. Flex, so a wrapped last row stretches instead of leaving an empty gray cell. */
+.kpis { display: flex; flex-wrap: wrap; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--r-2); overflow: hidden; }
+.kpi { flex: 1 1 14rem; background: var(--surface); padding: var(--s-5); display: grid; grid-template-rows: auto auto 1fr; gap: var(--s-3); min-width: 0; }
+.kpi .val { font: 600 2.75rem/1 var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.ve-waffle { align-self: end; width: 11rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-waffle text { fill: var(--text-dim); dominant-baseline: central; }
+.ann { fill: none; stroke: var(--text-dim); stroke-width: 1; }
+.ve-bars { align-self: end; width: 100%; max-width: 16rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-bars text { fill: var(--text-dim); dominant-baseline: central; }
+.ve-bars rect { fill: var(--border-bright); transform-box: fill-box; transform-origin: left; transition: transform 900ms var(--ease) 150ms; }
+.ve-bars .hot { fill: var(--accent); }
+.ve-bars .hot + text { fill: var(--text); }
+
+/* small multiples: one mini diagram per case; the changed part takes the case's status color */
+.cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr)); gap: var(--s-4); }
+.case { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-4); display: grid; gap: var(--s-3); align-content: start; transition: border-color var(--fast) var(--ease); }
+.case[data-st=ok] { --st: var(--ok); } .case[data-st=warn] { --st: var(--warn); } .case[data-st=risk] { --st: var(--risk); }
+.ve-mini { width: 100%; height: auto; font: 600 15px var(--font-body); }
+.ve-mini .ve-n .sh { filter: none; }
+/* a .cases column is never under 14.5rem, so a mini is ≥ 211 px and 14 units render ≥ 12.3 px */
+.ve-mini .ve-n .sub { font-size: 14px; }
+.ve-mini .is-st.ve-e { stroke: var(--st); stroke-width: 2.75; }
+.ve-mini .is-st .sh { stroke: var(--st); stroke-width: 2; }
+.ve-mini .is-st .sub { fill: var(--st); }
+.ve-mini .is-off { stroke-dasharray: 5 4; }
+.ve-mini .ve-e.is-off { opacity: .35; }
+
+/* chips */
+.chip { display: inline-flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); padding: 2px var(--s-2); border: 1px solid currentColor; border-radius: var(--r-1); white-space: nowrap; justify-self: start; }
+.chip::before { content: ''; width: .5rem; height: .5rem; background: currentColor; }
+.chip.ok { color: var(--ok); } .chip.ok::before { border-radius: 50%; }
+.chip.warn { color: var(--warn); } .chip.warn::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.chip.risk { color: var(--risk); }
+
+/* a table: a scroll frame, the header in the label style, row rules only; .num cells are right-aligned numbers */
+.ve-table { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-2); }
+.ve-table table { border-collapse: collapse; width: 100%; font-size: var(--t-body); font-variant-numeric: tabular-nums; }
+.ve-table th, .ve-table td { padding: var(--s-3) var(--s-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.ve-table thead th { background: var(--surface); font: 600 var(--t-label)/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.ve-table tbody th { font-weight: 600; }
+.ve-table tbody tr:last-child > * { border-bottom: 0; }
+.ve-table .num { text-align: right; font-family: var(--font-mono); }
+.ve-table td small { display: block; color: var(--text-dim); font-size: var(--t-small); }
+
+details { border-top: 1px solid var(--border); padding-top: var(--s-4); color: var(--text-dim); font-size: var(--t-body); }
+summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bottom: var(--s-2); }
+/* sources stay visible: readers check them without hunting for a toggle */
+.sources { border-top: 1px solid var(--border); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
+
+/* entrance: blocks rise in once; bars grow as their block arrives (JS adds .js-motion only when motion is allowed) */
+.js-motion main > * { transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease); }
+.js-motion main > :not(.in) { opacity: 0; transform: translateY(1rem); }
+.js-motion main > :not(.in) .ve-bars rect { transform: scaleX(0); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .ve-tok { display: none; } }
+
+@media print {
+  /* Print uses the register's light foregrounds on white, every step fully drawn, and no effects. */
+  :where(:root) { --bg: #fff; --surface: #fff; --border: #dfe3e0; --border-bright: #888e8b; --text: #121614; --text-dim: #545e59; --accent: #955700; --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890; --node-top: #fff; }
+  :where(:root[data-register="blueprint"]) { --border: #d6e0ea; --border-bright: #818f9e; --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --warn: #776300; --info: #145f99; }
+  :where(:root[data-register="paper"]) { --border: #e3e3dc; --border-bright: #8e8e8a; --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94; }
+  :where(:root[data-register="editorial"]) { --border: #e2e0da; --border-bright: #8c8a85; --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94; }
+  .ve-player button, .ve-player input, .ve-dots { display: none; }
+  .frame { overflow: visible; background: #fff; } .ve-svg, .ve-svg.ve-flow { min-width: 0; }
+  .frame, .case, .kpi { break-inside: avoid; } h2 { break-after: avoid; }
+  svg * { filter: none !important; }
+  .js-motion main > * { opacity: 1 !important; transform: none !important; }
+  .js-motion .ve-bars rect { transform: none !important; }
+  .ve-steps [data-s]:not(.on), .ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 1; }
+  .ve-steps .ve-at:not(.now) { opacity: 0; }
+  .ve-steps path[pathLength][data-s] { stroke-dashoffset: 0; }
+  .ve-tok, .ve-vals text:not(:last-child) { display: none; }
+}
+</style><style>
+:root{--accent:#1d6578;--accent-dim:#e9f1f3;--text:#243439;--text-dim:#52636a;--bg:#fafbf8;--surface:#f1f4ef;--border:#d6ddd8;--border-bright:#77918d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}main{max-width:1160px;margin:0 auto;padding:var(--s-6) var(--s-5) var(--s-8)}p{line-height:1.85;max-width:82ch}header h1{font-size:var(--t-h1);line-height:1.25;max-width:23ch;margin:var(--s-3) 0}header .lead{font-size:var(--t-body);max-width:76ch}.eyebrow{color:var(--accent);font-size:var(--t-label);letter-spacing:.04em}.meta{font-size:var(--t-small);color:var(--text-dim)}nav{position:sticky;top:0;background:var(--bg);border-top:1px solid var(--border);border-bottom:1px solid var(--border);z-index:4;display:flex;gap:var(--s-4);overflow-x:auto;white-space:nowrap;padding:var(--s-3) var(--s-2);margin:var(--s-5) 0;scrollbar-width:thin}nav a{font-size:var(--t-small);text-decoration:none}section{scroll-margin-top:var(--s-8);padding-top:var(--s-5);margin-top:var(--s-7)}section .sec-head{display:block;margin-bottom:var(--s-5)}section h2{font-size:var(--t-h2);line-height:1.45;margin:var(--s-2) 0}h3{font-size:var(--t-h3);line-height:1.5}section .ve-label{color:var(--accent);font-size:var(--t-label)}figure{margin:var(--s-5) 0}figcaption{font-size:var(--t-small);line-height:1.7;color:var(--text-dim);margin-top:var(--s-3)}a{color:var(--accent)}code{overflow-wrap:anywhere;white-space:normal;font-size:var(--t-small)}pre{overflow-x:auto;white-space:pre;line-height:1.7;padding:var(--s-4);background:var(--surface);font-size:var(--t-small)}pre code{white-space:pre}details{margin:var(--s-4) 0}summary{cursor:pointer;line-height:1.6;color:var(--accent)}details[open] summary{margin-bottom:var(--s-3)}.code-list{line-height:2.1}.source-line{font-size:var(--t-small);color:var(--text-dim)}.code-link{text-decoration-thickness:1px}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-6)}.two-col h3{margin-top:0}.note{border:1px solid var(--border-bright);background:var(--surface);padding:var(--s-4);line-height:1.85;margin:var(--s-5) 0}.field-label{display:block;color:var(--text-dim);font-size:var(--t-label);margin-bottom:var(--s-2)}.ve-table{width:100%;margin:var(--s-5) 0;overflow-x:auto}.ve-table table{table-layout:fixed;width:100%;min-width:720px;border-collapse:collapse}.ve-table th{text-align:left;font-size:var(--t-small);background:var(--surface);font-weight:600}.ve-table th,.ve-table td{vertical-align:top;border-bottom:1px solid var(--border);padding:var(--s-3);line-height:1.8;overflow-wrap:anywhere;font-size:var(--t-small)}.inventory th:nth-child(1){width:15%}.inventory th:nth-child(2){width:17%}.inventory th:nth-child(3){width:37%}.inventory th:nth-child(4){width:31%}.file-map th:nth-child(1){width:8%}.file-map th:nth-child(2){width:37%}.file-map th:nth-child(3){width:17%}.file-map th:nth-child(4){width:38%}.chip{white-space:normal;line-height:1.55;font-size:var(--t-label);border-radius:var(--r-1)}.route{display:grid;grid-template-columns:1fr 108px 1fr 108px 1fr;align-items:center;gap:var(--s-3);padding:var(--s-5) 0}.route-node{border:1px solid var(--border-bright);padding:var(--s-4);min-height:210px;background:var(--bg)}.route-node.optional{border-style:dashed}.route-node h3{margin:var(--s-3) 0}.route-node p{font-size:var(--t-small);margin-bottom:var(--s-3)}.route-node a{font-size:var(--t-small)}.route-phase{font-size:var(--t-label);color:var(--accent)}.route-edge{display:flex;flex-direction:column;gap:var(--s-2);text-align:center;font-size:var(--t-label);color:var(--text-dim)}.route-edge span:last-child{font-size:var(--t-h2);color:var(--accent)}.module-map{border:1px solid var(--border-bright);padding:var(--s-5)}.map-band{display:grid;grid-template-columns:210px 1fr;gap:var(--s-4);padding:var(--s-4);background:var(--surface);border:1px solid var(--border)}.map-band.new{border:1px dashed var(--accent);background:var(--accent-dim)}.map-band.retained{background:var(--bg)}.band-title{font-size:var(--t-small);line-height:1.8}.map-items{display:flex;flex-wrap:wrap;gap:var(--s-3);align-items:center}.map-items span{border:1px solid var(--border-bright);padding:var(--s-2) var(--s-3);font-size:var(--t-small);background:var(--bg)}.map-items b{font-weight:400;color:var(--accent);font-size:var(--t-label)}.map-link{font-size:var(--t-label);padding:var(--s-3) var(--s-4);color:var(--text-dim);border-left:1px solid var(--border-bright);margin-left:var(--s-5)}.requirement{padding:var(--s-5) 0;border-top:1px solid var(--border);scroll-margin-top:var(--s-8)}.req-head{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap}.req-head h3{flex-basis:100%;margin:var(--s-2) 0 var(--s-3)}.req-id{font-size:var(--t-label);color:var(--accent);font-weight:600}.current{color:var(--text-dim)}.accept{background:var(--surface);padding:var(--s-4);line-height:1.85}.boundary{font-size:var(--t-small);color:var(--text-dim)}.proposed{color:var(--accent)}.gate-flow{display:grid;grid-template-columns:1fr 80px 1fr 80px 1fr;gap:var(--s-3);align-items:center}.gate-flow>div{border:1px solid var(--border-bright);padding:var(--s-4)}.gate-mark{font-size:var(--t-label);color:var(--accent)}.gate-flow h3{margin:var(--s-2) 0}.gate-flow p{font-size:var(--t-small)}.gate-verb{font-size:var(--t-label);text-align:center}.observation-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-6);border:1px solid var(--border);padding:var(--s-5)}.sample-slots{display:flex;gap:var(--s-2)}.sample-slots span{border:1px dashed var(--border-bright);padding:var(--s-2) var(--s-3);font-size:var(--t-label)}.share-bar{height:22px;background:var(--surface);border:1px solid var(--border-bright)}.share-bar span{display:block;height:100%;background:var(--accent)}.measure{font-variant-numeric:tabular-nums;font-size:var(--t-small)}.source-list{padding-left:var(--s-5);line-height:2}.source-list li{margin-bottom:var(--s-2)}footer{margin-top:var(--s-8);padding-top:var(--s-4);border-top:1px solid var(--border);font-size:var(--t-small);color:var(--text-dim)}
+@media(max-width:800px){main{padding:var(--s-5) var(--s-4)}header h1{font-size:var(--t-h2)}.two-col,.observation-grid{grid-template-columns:1fr;gap:var(--s-4)}.route,.gate-flow{grid-template-columns:1fr;gap:var(--s-3)}.route-node{min-height:0}.route-edge{flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;padding-left:var(--s-3)}.route-edge span:last-child{transform:rotate(90deg);font-size:var(--t-h3)}.map-band{grid-template-columns:1fr;gap:var(--s-3)}.module-map{padding:var(--s-3)}.map-link{margin-left:var(--s-3);padding:var(--s-3);line-height:1.7}.gate-verb{text-align:left;padding-left:var(--s-3)}nav{gap:var(--s-4)}section{margin-top:var(--s-6)}.ve-table table{min-width:690px}}
+@media print{nav{display:none}main{max-width:none;padding:0}body{background:white}section{margin-top:var(--s-5)}.ve-table{overflow:visible}.ve-table table{min-width:0}details:not([open])>*:not(summary){display:block}details summary{display:none}.requirement{break-inside:avoid}a{color:inherit}.route{grid-template-columns:1fr 70px 1fr 70px 1fr}.route-node{min-height:0}.source-list{font-size:var(--t-small)}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ve-ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+    <linearGradient id="ve-node" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--node-top)"/><stop offset="1" style="stop-color:var(--surface)"/></linearGradient>
+    <pattern id="ve-w-on" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="8" height="8" rx="1.5" style="fill:var(--accent)"/></pattern>
+    <pattern id="ve-w-off" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1.5" y="1.5" width="7" height="7" rx="1.5" style="fill:none;stroke:var(--text-dim)"/></pattern>
+  </defs>
+</svg><main>
+<header><p class="eyebrow">EdgeStack · 增量需求报告 · 待实施</p><h1>AgentDP 接入 Jetson<br>增量需求与代码适配清单</h1><p class="lead">先复用官方 MNN 和现有设备控制，建立正确的原版推理包；再接通已有规划与测量，按需开发 CUDA 候选接回。</p><p class="meta">目标设备：Jetson Orin Nano Super 8GB · 模型：Qwen2.5-Omni-3B · 源码基线：0fd758c · 整理日期：2026-11-18</p></header><figure class="hero"><div class="route">
+<div class="route-node"><span class="route-phase">P0 · 先完成</span><h3>Jetson 原版推理</h3><p>官方 MNN 独立构建<br>原生运行包＋正确输出</p><a href="#JET-02">运行包与基线</a></div>
+<div class="route-edge"><span>通过质量检查</span><span aria-hidden="true">→</span></div>
+<div class="route-node"><span class="route-phase">P1 · 接入中枢</span><h3>复用已有部署规划</h3><p>真实能力报告<br>阶段耗时进入 OAMP／CEIP</p><a href="#JET-06">运行时与成本模型</a></div>
+<div class="route-edge"><span>冻结设备和部署</span><span aria-hidden="true">→</span></div>
+<div class="route-node optional"><span class="route-phase">P2 · 优化时再做</span><h3>LEKA 候选接回 CUDA</h3><p>复用 jetson_gpu 搜索<br>新增 MNN CUDA 接口适配</p><a href="#JET-08">候选转换与验证</a></div>
+</div><figcaption><span class="fig-n">图 1</span>原版推理验证通过后，再接通自动部署规划和候选替换。P0 不依赖 CUDA 候选钩子。</figcaption></figure>
+<nav aria-label="报告目录"><a href="#scope">范围与顺序</a><a href="#official">官方资料</a><a href="#inventory">现有能力</a><a href="#architecture">适配位置</a><a href="#requirements">增量需求</a><a href="#files">文件清单</a><a href="#hardware">硬件差异</a><a href="#contract">结果合同</a><a href="#delivery">实施验收</a><a href="#evidence">实验依据</a><a href="#sources">代码来源</a></nav>
+<section id="scope"><div class="sec-head"><p class="ve-label">范围</p><h2>先交付一条正确的 Jetson 推理路径</h2></div><div class="two-col"><div><h3>本轮增量</h3><p>在 AgentDP 中登记 Orin Nano Super 8GB，提供可复现的 MNN 运行包，返回文本、有效 WAV、请求耗时和实际执行记录。通过现有租约与任务系统运行，并能读回失败证据。</p><p>随后按需扩展现有 MAA 的运行时执行入口，最后处理 LEKA 的 CUDA 候选转换与接回。</p></div><div><h3>继续沿用</h3><p>设备注册、共享租约、执行监督、OAMP／CEIP、部署快照、验收和发布流程继续使用现有实现。下游 LEKA 源码由同事维护，本报告的增量集中在 AgentDP、服务适配器与设备运行包。</p><p>RK3588 的运行包、稳定版和历史证据保留。更换设备、引擎或阶段分配时，创建新的部署快照和基线。</p></div></div><div class="note"><span class="field-label">完成标准</span>能够在 AgentDP 发起指定 Jetson 运行包，取得有效音频与完整状态，且能解释各阶段实际用了什么后端。性能提升作为测量结果报告，不设为首次接入的前提。</div></section><section id="official"><div class="sec-head"><p class="ve-label">引擎选择</p><h2>官方源码可复用，Nano 8GB 的完整语音链路仍需验证</h2></div><div class="two-col"><div><h3>已确认的官方能力</h3><p>MNN 3.6.2 有 Linux ARM64 Python wheel；该发布流程调用 <code>build_deps.py llm</code>，CUDA 默认关闭。GitHub Release 未列出 Jetson／ARM64 CUDA 预编译包。官方源码提供 CUDA 和 Omni 构建选项。</p><p>CUDA 反卷积 Creator 明确拒绝 <code>quanParameter.type</code> 为 1 或 2 的分支。它能解释本次部分回退，尚不能解释重复文本、近静音和崩溃的全部原因。</p><p class="refs"><a href="https://pypi.org/project/mnn/3.6.2/#files">ARM64 wheel</a> · <a href="https://github.com/alibaba/MNN/blob/3.6.2/pymnn/pip_package/pyproject.toml#L19">发布配置</a> · <a href="https://github.com/alibaba/MNN/blob/3.6.2/pymnn/pip_package/build_deps.py#L21">CUDA 开关</a> · <a href="https://github.com/alibaba/MNN/releases/tag/3.6.2">Release</a> · <a href="https://github.com/alibaba/MNN/blob/3.6.2/source/backend/cuda/execution/DeconvSingleInputExecution.cu#L211">反卷积限制</a></p></div><div><h3>官方 wave-to-wave 资料的边界</h3><p>Qwen 官方 3B 模型卡提供生成文本和 WAV 的通用代码，并说明音频输入方式。官方 MNN 部署说明包含移动 SoC 的基准。</p><p>本次核查没有找到针对 Orin Nano Super 8GB 的官方完整音频输入、音频输出验收方案。官方仓库 Issue #326 是用户在 AGX Orin 64GB 上使用 3B 的反馈，报告语音请求约 1.5 分钟；它不能作为 Nano 8GB 的官方验证。</p><p class="refs"><a href="https://huggingface.co/Qwen/Qwen2.5-Omni-3B#transformers-usage">3B 通用生成示例</a> · <a href="https://github.com/QwenLM/Qwen2.5-Omni/blob/main/README_CN.md#使用mnn部署">MNN 部署说明</a> · <a href="https://github.com/QwenLM/Qwen2.5-Omni/issues/326">用户反馈 #326</a></p></div></div><div class="note"><span class="field-label">建议路线</span>先在独立目录固定官方 MNN 源码与构建选项，建立未替换候选的基线。如果必须修补引擎，保存补丁与新构建身份，明确标为 patched baseline。是否继续用 MNN，以完整推理正确性为准；更换其他引擎需另建模型资产与部署快照。</div></section><section id="inventory"><div class="sec-head"><p class="ve-label">现有源码</p><h2>主要增量在接口接通和硬件适配</h2></div><p>源码依据固定为 <a href="https://github.com/Nuyoah003/EdgeStack/commit/0fd758c821bea1be30cda3a17a08d74d96c3f39c"><code>0fd758c821bea1be30cda3a17a08d74d96c3f39c</code></a>。表中的“已有”指源码存在；具体设备上的有效运行需要对应证据。</p><div class="ve-table inventory"><table><thead><tr><th>能力</th><th>源码状态</th><th>实际边界</th><th>代码依据</th></tr></thead><tbody><tr><td>设备登记与 SSH 部署</td><td><span class="chip ok">已有，复用</span></td><td>DeviceRegistry／SSHDevice 与运行包 recipe 已通用；示例配置已出现 Jetson。新增真实设备和独立资源组即可。</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/tools/device_link.py#L309"><code>agentdp-framework/agentdp/tools/device_link.py</code><span class="source-line">:309</span></a></td></tr><tr><td>设备画像</td><td><span class="chip ok">已有，扩展字段</span></td><td>DeviceProfiler 使用现场探测。当前主要识别 Python 模块／Provider，不能完整描述 C++ MNN 运行库。</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/profiles.py#L252"><code>agentdp-framework/agentdp/agents/leka_model/profiles.py</code><span class="source-line">:252</span></a></td></tr><tr><td>算子切分与流水线</td><td><span class="chip warn">规划已有，执行受限</span></td><td>OAMP 会比较算子延迟与切换成本；CEIP 能表达阶段依赖。MAA 只接受 ONNX Runtime，生成包固定 CPUExecutionProvider。</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/oamp.py#L102"><code>agentdp-framework/agentdp/agents/leka_model/oamp.py</code><span class="source-line">:102</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/maa.py#L52"><code>agentdp-framework/agentdp/agents/leka_model/maa.py</code><span class="source-line">:52</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/ceip.py#L109"><code>agentdp-framework/agentdp/agents/leka_model/ceip.py</code><span class="source-line">:109</span></a></td></tr><tr><td>实测成本入口</td><td><span class="chip warn">接口已有，数据未接通</span></td><td>LatencyModel 可接 measured；MAA.plan 当前没有传入该表。切换成本使用固定估计，支持判断主要按算子类型。</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/latency.py#L29"><code>agentdp-framework/agentdp/agents/leka_model/latency.py</code><span class="source-line">:29</span></a></td></tr><tr><td>设备能力与接回验证</td><td><span class="chip ok">合同已有，补探测</span></td><td>CapabilityReport 区分编译执行、参考计时、候选接回，已包含 shape／dtype／layout 范围。</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/contracts/capability.py#L18"><code>services/kernel_optimizer/contracts/capability.py</code><span class="source-line">:18</span></a></td></tr><tr><td>质量和内存验收</td><td><span class="chip ok">已有，接入新包</span></td><td>已有文本一致性、语音 token 与波形长度比较、波形误差及冻结内存预算。需要给 Jetson 路径提交同类证据。</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/regression_packages.py#L100"><code>agentdp-framework/agentdp/optimizer_bridge/regression_packages.py</code><span class="source-line">:100</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/regression_evidence.py#L43"><code>agentdp-framework/agentdp/optimizer_bridge/regression_evidence.py</code><span class="source-line">:43</span></a></td></tr><tr><td>LEKA Jetson 搜索</td><td><span class="chip ok">下游已有声明</span></td><td>jetson_gpu 已配置 CUDA sm_87 和 SSH worker；尚不能据此标记本次现装环境已验证。</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/EdgeKernelBench-main/LEKA/leka/backends.py#L19"><code>EdgeKernelBench-main/LEKA/leka/backends.py</code><span class="source-line">:19</span></a></td></tr><tr><td>MNN 候选替换</td><td><span class="chip warn">CUDA 接回待适配</span></td><td>默认注册三个 OpenCL 反卷积适配器。原生 Omni 回归包也按 OpenCL 候选识别，CUDA 不能直接套用。</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/adapters/integration/mnn.py#L468"><code>services/kernel_optimizer/adapters/integration/mnn.py</code><span class="source-line">:468</span></a></td></tr></tbody></table></div></section><section id="architecture"><div class="sec-head"><p class="ve-label">适配位置</p><h2>把 Jetson 运行包接到已有控制链路</h2></div><figure><div class="module-map">
+<div class="map-band"><span class="band-title">AgentDP 中枢</span><div class="map-items"><span>DeviceRegistry</span><span>DeviceProfiler <b>扩展</b></span><span>MAA／OAMP／CEIP <b>接通执行</b></span><span>质量与回归 <b>接入 Jetson</b></span></div></div>
+<div class="map-link">通过 BoardSession 和共享租约下发运行包，读回指标与产物</div>
+<div class="map-band new"><span class="band-title">Jetson 设备包 · 建议新增</span><div class="map-items"><span>固定 MNN 构建</span><span>输入与配置校验</span><span>CUDA／CPU 执行记录</span><span>文本＋有效 WAV</span></div></div>
+<div class="map-link">仅在需要优化时，提交固定部署范围内的区域任务</div>
+<div class="map-band"><span class="band-title">Kernel Optimizer 服务</span><div class="map-items"><span>Jetson 支持矩阵 <b>补条目</b></span><span>TaskBuilder <b>CUDA 合同</b></span><span>IntegrationAdapter <b>CUDA 接回</b></span></div></div>
+<div class="map-link">调用既有 jetson_gpu；接收搜索结果并转换为 MNN 可调用产物</div>
+<div class="map-band retained"><span class="band-title">下游 LEKA · 现有框架</span><div class="map-items"><span>CUDA sm_87</span><span>SSH worker</span><span>搜索与最终 checkpoint</span></div></div>
+</div><figcaption><span class="fig-n">图 2</span>同一套设备控制承接新的运行包；CUDA 候选接回留在服务适配层。</figcaption></figure><p>“原生运行包”负责启动完整 MNN 模型；“IntegrationAdapter”负责把 LEKA 的候选接回引擎。两者需要不同证据和接口。通用 MAA 处理 ONNX 模型，不能把它的 ONNX 分区直接当成 MNN 执行图；需要经过支持的模型转换或路由到已登记的 MNN 原生包。</p></section><section id="requirements"><div class="sec-head"><p class="ve-label">增量需求</p><h2>按可交付行为拆成八项需求</h2></div><p>以下均为待实施需求。代码链接指向现有入口；“建议新增”的路径尚不存在。</p><article class="requirement" id="JET-01"><div class="req-head"><span class="req-id">JET-01</span><span class="chip info">P0</span><h3>登记 Jetson，并识别真正安装的运行环境</h3></div>
+<p class="current"><span class="field-label">源码现状</span>DeviceLink 和设备 recipe 已支持通用 SSH；DeviceProfiler 已执行现场探测，但原生 MNN 二进制身份和详细 Jetson 状态没有完整进入画像。</p><p>增加 Jetson 配置示例，复用 SSHDevice 和共享租约。设备探测返回实际 SoC、SM 架构、L4T／CUDA、MNN 构建摘要、可用内存和功耗模式。通过运行包声明找到 MNN 可执行程序或库；不能只靠 Python import 判断。缺失字段用 null 并给出来源或错误。</p>
+<details><summary>代码落点与接口</summary><div class="code-list"><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp.example.json#L1"><code>agentdp-framework/agentdp.example.json</code><span class="source-line">:1</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/remote_scripts/device_probe.py.tmpl#L1"><code>agentdp-framework/agentdp/remote_scripts/device_probe.py.tmpl</code><span class="source-line">:1</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/profiles.py#L252"><code>agentdp-framework/agentdp/agents/leka_model/profiles.py</code><span class="source-line">:252</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/config.py#L130"><code>agentdp-framework/agentdp/config.py</code><span class="source-line">:130</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/leases.py#L49"><code>agentdp-framework/agentdp/device_control/leases.py</code><span class="source-line">:49</span></a></div></details>
+<div class="accept"><span class="field-label">验收</span>两台板能分别列出；Jetson 使用独立物理资源组，板内 CPU／GPU 共用该组。缺 MNN 或 CUDA 时阻止对应运行包，并保留原因。RK3588 配置仍能解析。</div><p class="boundary">P0 只需扩展探测与配置，不需要改写 DeviceRegistry 或共享租约调度。</p></article><article class="requirement" id="JET-02"><div class="req-head"><span class="req-id">JET-02</span><span class="chip info">P0</span><h3>新增 Jetson MNN 原生包，先验证未替换候选的整模型</h3></div>
+<p class="current"><span class="field-label">源码现状</span>已有 RK3588 Omni 示例、固定输入校验、进程运行和结果导出模式；本次 Jetson 实验脚本仍位于本地 work 归档中。</p><p>建议新增 <code>agentdp-framework/examples/jetson_qwen25_omni3b_mnn/</code>，提供 build、runner、manifest、model_contract、推理配置与结果校验。使用 Python wrapper 调用 C++ 二进制，以匹配现有部署包启动方式；界面按产物类型或包能力显示文本与音频。复用已验证的公共逻辑，Jetson 资源和环境单独配置。关闭 RKNN 前缀后必须执行完整 MNN 音频编码，不能遗漏或重复计算。保留采样器实际构造记录、种子、DiT 参数和输出长度。</p>
+<details><summary>代码落点与接口</summary><div class="code-list"><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/examples/rk3588_qwen25_omni3b_mnn/runner.py#L195"><code>agentdp-framework/examples/rk3588_qwen25_omni3b_mnn/runner.py</code><span class="source-line">:195</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/examples/rk3588_qwen25_omni3b_mnn/launch_omni.py#L219"><code>agentdp-framework/examples/rk3588_qwen25_omni3b_mnn/launch_omni.py</code><span class="source-line">:219</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/examples/rk3588_qwen25_omni3b_mnn/manifest.json#L1"><code>agentdp-framework/examples/rk3588_qwen25_omni3b_mnn/manifest.json</code><span class="source-line">:1</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/jobs.py#L185"><code>agentdp-framework/agentdp/device_control/jobs.py</code><span class="source-line">:185</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/service.py#L220"><code>agentdp-framework/agentdp/device_control/service.py</code><span class="source-line">:220</span></a><br><span class="proposed">建议新增：</span><code>examples/jetson_qwen25_omni3b_mnn/{build.sh,runner.py,manifest.json,model_contract.json,inference_config.json}</code></div></details>
+<div class="accept"><span class="field-label">验收</span>在 AgentDP 的设备目录中能选择 Jetson 运行包；模型、输入和运行库摘要匹配；一次完整请求正常结束并生成可用语音。退出异常、重复文本、缺 WAV、非有限值或意外截断均返回明确失败。</div><p class="boundary">官方构建若仍失败，先保存失败点；允许继续定位引擎问题，但不能把修改后的构建称为未修改官方基线。</p></article><article class="requirement" id="JET-03"><div class="req-head"><span class="req-id">JET-03</span><span class="chip info">P0</span><h3>补齐 Jetson 遥测和分阶段执行记录</h3></div>
+<p class="current"><span class="field-label">源码现状</span>Telemetry 已有持续板端采样；BoardCollector 主要沿用 Linux／RK 的 sysfs 路径。ProfileBundle 已区分宿主、设备、请求等计时范围。</p><p>为采集器增加 Jetson 选择分支，按本机可读接口记录 GPU、内存、温度、频率和功耗模式。保留采样周期与时间戳。运行包记录 Thinker、Talker、token2wav 及可得的更细阶段，注明计划后端和观测到的实际回退。CUDA launch 只证明有 GPU 工作；逐阶段归因不足时保留 unknown。</p>
+<details><summary>代码落点与接口</summary><div class="code-list"><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/board_metrics.py#L80"><code>agentdp-framework/agentdp/device_control/board_metrics.py</code><span class="source-line">:80</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/telemetry.py#L28"><code>agentdp-framework/agentdp/device_control/telemetry.py</code><span class="source-line">:28</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/profile.py#L29"><code>agentdp-framework/agentdp/optimizer_bridge/profile.py</code><span class="source-line">:29</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/contracts/profile.py#L15"><code>services/kernel_optimizer/contracts/profile.py</code><span class="source-line">:15</span></a><br><span class="proposed">可新增：</span><code>device_control/jetson_collector.py</code>，由现有采集入口按平台选择。</div></details>
+<div class="accept"><span class="field-label">验收</span>Jetson 采集器不将 RK NPU 路径错误显示成 0% 使用率；无权限传感器返回 null。回退事件保留算子和原因，创建次数不冒充执行次数。host_call 与 device_execution 分别记录。</div><p class="boundary">本次先复用低开销阶段计时。详细 trace 用于诊断；清洁计时不混入逐 kernel 审计或构建开销。</p></article><article class="requirement" id="JET-04"><div class="req-head"><span class="req-id">JET-04</span><span class="chip info">P0</span><h3>把有效语音、结束状态和可比性写进结果</h3></div>
+<p class="current"><span class="field-label">源码现状</span>通用设备验证主要检查任务结束、退出码和结果存在；正式回归另有质量、内存与配对证据判定。当前 OmniMNNPackage 绑定 OpenCL 候选。</p><p>Jetson runner 分别记录进程完成、输出有效和可用于计时比较三个状态。检查 EOS／截断、文本异常、音频有限性、幅值与有效语音；阈值按任务和参考样本校准。基线正确后再接入现有 RegressionPackage。原版包无需伪造候选；只有 CUDA 候选存在时才新增对应回归包匹配。</p>
+<details><summary>代码落点与接口</summary><div class="code-list"><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/plans.py#L333"><code>agentdp-framework/agentdp/device_control/plans.py</code><span class="source-line">:333</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/regression_packages.py#L100"><code>agentdp-framework/agentdp/optimizer_bridge/regression_packages.py</code><span class="source-line">:100</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/regression_evidence.py#L43"><code>agentdp-framework/agentdp/optimizer_bridge/regression_evidence.py</code><span class="source-line">:43</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/remote_scripts/read_omni.py.tmpl#L1"><code>agentdp-framework/agentdp/remote_scripts/read_omni.py.tmpl</code><span class="source-line">:1</span></a><br><span class="proposed">建议：</span>Jetson 包内的结果校验器；CUDA 回归包作为 P2 增量。</div></details>
+<div class="accept"><span class="field-label">验收</span>重放本次已保存的异常 WAV 和截断结果，程序退出正常也必须判输出未通过。正常语音样本通过；合法静音任务按其声明判断。失败／预热／未完成请求不进入正式加速比。</div><p class="boundary">保持现有生产验收规则。新增设备的三样本功能检查不自动取得 accepted 或发布资格。</p></article><article class="requirement" id="JET-05"><div class="req-head"><span class="req-id">JET-05</span><span class="chip info">P1</span><h3>给 Jetson 登记有范围的实测能力</h3></div>
+<p class="current"><span class="field-label">源码现状</span>CapabilityReport 已有三类能力及验证范围；CapabilityView 按设备、后端、引擎版本匹配。支持矩阵当前只有 Mali GPU 等条目。</p><p>增加 Jetson CUDA 路由条目，复用下游 <code>jetson_gpu</code>。从 unknown 开始，在探测执行、数值与计时、原样接回分别取得证据后更新对应能力。补充模型／子图身份、量化方式、运行库构建与驱动绑定，复用已有 software_versions、verified_scope、execution_environment_ref；新增字段需同步 schema 和严格键校验。</p>
+<details><summary>代码落点与接口</summary><div class="code-list"><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/config/backend_support.json#L1"><code>services/kernel_optimizer/config/backend_support.json</code><span class="source-line">:1</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/contracts/capability.py#L18"><code>services/kernel_optimizer/contracts/capability.py</code><span class="source-line">:18</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/analysis/capabilities.py#L67"><code>services/kernel_optimizer/analysis/capabilities.py</code><span class="source-line">:67</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/contracts/deployment.py#L28"><code>services/kernel_optimizer/contracts/deployment.py</code><span class="source-line">:28</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/service.py#L87"><code>services/kernel_optimizer/service.py</code><span class="source-line">:87</span></a></div></details>
+<div class="accept"><span class="field-label">验收</span>同一形状的其他量化方式不能继承 verified；更换运行库、模型资产或驱动后重新探测。仅成功编译的候选不能升级 integration_roundtrip。</div><p class="boundary">这是对已有能力合同的扩展。不能直接把支持矩阵中的 Jetson 状态写成 verified。</p></article><article class="requirement" id="JET-06"><div class="req-head"><span class="req-id">JET-06</span><span class="chip info">P1</span><h3>把现有 MAA 规划接到已验证的执行后端</h3></div>
+<p class="current"><span class="field-label">源码现状</span>MAA.compatible_engines 只返回 onnxruntime，build_bundle 固定 CPUExecutionProvider；CEIP runner 拒绝未实现引擎。OAMP 和延迟模型已存在。</p><p>优先让 MAA 能选择已登记的 Jetson 原生 recipe，并返回其可执行范围与质量状态。需要自动切分时，再为具体模型 IR 实现运行时路由和显式 Provider。把实测表传给 MAA.plan，按 shape／dtype／layout／量化和构建身份查询耗时；阶段边界计入转换、同步、传输与工作区成本。</p>
+<details><summary>代码落点与接口</summary><div class="code-list"><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/maa.py#L52"><code>agentdp-framework/agentdp/agents/leka_model/maa.py</code><span class="source-line">:52</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/maa.py#L99"><code>agentdp-framework/agentdp/agents/leka_model/maa.py</code><span class="source-line">:99</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/ceip.py#L109"><code>agentdp-framework/agentdp/agents/leka_model/ceip.py</code><span class="source-line">:109</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/oamp.py#L102"><code>agentdp-framework/agentdp/agents/leka_model/oamp.py</code><span class="source-line">:102</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/latency.py#L29"><code>agentdp-framework/agentdp/agents/leka_model/latency.py</code><span class="source-line">:29</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/profiles.py#L252"><code>agentdp-framework/agentdp/agents/leka_model/profiles.py</code><span class="source-line">:252</span></a></div></details>
+<div class="accept"><span class="field-label">验收</span>规划选中的后端与实际激活后端一致；缺适配器或模型格式不匹配时显式拒绝。能用已冻结的实测表复现分配结果，测量缺失时显示估计来源。</div><p class="boundary">P0 走原生 recipe 即可。TensorRT、ORT CUDA 等具体后端按另立的适配工单接入，不能仅取消现有白名单就宣称可执行。</p></article><article class="requirement" id="JET-07"><div class="req-head"><span class="req-id">JET-07</span><span class="chip info">P1</span><h3>将 Jetson 的热点与预算接回现有分析服务</h3></div>
+<p class="current"><span class="field-label">源码现状</span>AgentDP 已有 ProfileBundle 构造，Kernel Optimizer 已有区域分析、预算和可优化性判定；区域目录、映射和后端能力是其输入。</p><p>从正确的 Jetson 基线构造阶段与区域 profile，保留设备时间、宿主时间和未映射原因。先依据实际阶段收益筛选区域，再检查该区域是否有 TaskBuilder 和 IntegrationAdapter。沿用此前的多热点规划；3 个扩到 5 个的策略单独实施，使用 Jetson 自己的测量与预算。</p>
+<details><summary>代码落点与接口</summary><div class="code-list"><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/profile.py#L29"><code>agentdp-framework/agentdp/optimizer_bridge/profile.py</code><span class="source-line">:29</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/regions.py#L1"><code>agentdp-framework/agentdp/optimizer_bridge/regions.py</code><span class="source-line">:1</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/analysis/analyzer.py#L195"><code>services/kernel_optimizer/analysis/analyzer.py</code><span class="source-line">:195</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/contracts/job.py#L28"><code>services/kernel_optimizer/contracts/job.py</code><span class="source-line">:28</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/analysis/eligibility.py#L1"><code>services/kernel_optimizer/analysis/eligibility.py</code><span class="source-line">:1</span></a></div></details>
+<div class="accept"><span class="field-label">验收</span>token2wav 只有阶段总耗时时保留 opaque／未映射说明，不能据此宣称全部耗时来自 BigVGAN 某节点。无接回入口的热点显示不可执行原因；按当前设备重算优先级。</div><p class="boundary">热点个数增加与多 kernel／多节点子图接回是两项能力。扩大 max_regions 不会自动获得图接回能力。</p></article><article class="requirement" id="JET-08"><div class="req-head"><span class="req-id">JET-08</span><span class="chip info">P2</span><h3>需要 LEKA 优化时，新增 MNN CUDA 候选接回</h3></div>
+<p class="current"><span class="field-label">源码现状</span>下游已有 jetson_gpu；服务侧现有 MNN TaskBuilder／IntegrationAdapter 与 Omni 回归包主要绑定 OpenCL 反卷积。正式多 kernel graph 仍被标为诊断能力。</p><p>实现 CUDA 专用任务构造、导出封装和 MNN 注册入口。合同至少绑定参数顺序、输入输出、权重准备、grid／block、stream、workspace、同步、源码／二进制和架构身份。先把原实现经同一接口原样接回，再接真实 LEKA 的同一个候选，证明模型确实调用到它。</p>
+<details><summary>代码落点与接口</summary><div class="code-list"><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/workers/task_builder.py#L7"><code>services/kernel_optimizer/workers/task_builder.py</code><span class="source-line">:7</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/adapters/integration/base.py#L24"><code>services/kernel_optimizer/adapters/integration/base.py</code><span class="source-line">:24</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/adapters/integration/mnn.py#L468"><code>services/kernel_optimizer/adapters/integration/mnn.py</code><span class="source-line">:468</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/adapters/leka/mnn_export.py#L1"><code>services/kernel_optimizer/adapters/leka/mnn_export.py</code><span class="source-line">:1</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/workers/pipeline.py#L486"><code>services/kernel_optimizer/workers/pipeline.py</code><span class="source-line">:486</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/service.py#L77"><code>services/kernel_optimizer/service.py</code><span class="source-line">:77</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/regression_packages.py#L588"><code>agentdp-framework/agentdp/optimizer_bridge/regression_packages.py</code><span class="source-line">:588</span></a><br><span class="proposed">建议新增：</span><code>adapters/integration/mnn_cuda.py</code>、<code>mnn_cuda_task.py</code>、<code>adapters/leka/mnn_cuda_export.py</code>；具体 native 接入目录在选定算子后确定。现有 pipeline 仅为固定 OpenCL adapter ID 触发专用转换，需要按新适配器显式接入 CUDA 转换；回归端新增独立 kind 并注册，不能只替换旧包目录。</div></details>
+<div class="accept"><span class="field-label">验收</span>原样接回、同候选身份、实际调用、局部数值和完整请求分别有证据。未覆盖 shape 可按合同回退；fallback 不计为候选命中。局部或端到端无收益时如实记录，不影响功能性验证结论。</div><p class="boundary">多节点子图后续需另定义执行顺序、中间张量生命周期、边界和整体恢复。不能把多个 kernel 拼进清单就升级为正式图接回。</p></article></section><section id="files"><div class="sec-head"><p class="ve-label">文件清单</p><h2>先改设备包与探测，再扩服务适配器</h2></div><div class="ve-table file-map"><table><thead><tr><th>阶段</th><th>文件或目录</th><th>改动性质</th><th>具体职责</th></tr></thead><tbody><tr><td>P0</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp.example.json#L1"><code>agentdp-framework/agentdp.example.json</code><span class="source-line">:1</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/config.py#L1"><code>agentdp-framework/agentdp/config.py</code><span class="source-line">:1</span></a></td><td>扩展配置示例，必要时补字段校验</td><td>Jetson 的设备别名、原生包、环境路径和共享租约资源组；机器私有地址与密钥继续留在本地配置。</td></tr><tr><td>P0</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/remote_scripts/device_probe.py.tmpl#L1"><code>agentdp-framework/agentdp/remote_scripts/device_probe.py.tmpl</code><span class="source-line">:1</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/profiles.py#L252"><code>agentdp-framework/agentdp/agents/leka_model/profiles.py</code><span class="source-line">:252</span></a></td><td>修改现有探测与映射</td><td>识别原生 MNN、SM87、L4T／CUDA 和可得的内存／功耗状态；给出字段来源。</td></tr><tr><td>P0</td><td><code>agentdp-framework/examples/jetson_qwen25_omni3b_mnn/</code></td><td>建议新增目录</td><td>构建和运行完整模型，冻结资产与配置，记录执行与质量状态；从本地实验脚本提取可维护部分。</td></tr><tr><td>P0</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/jobs.py#L185"><code>agentdp-framework/agentdp/device_control/jobs.py</code><span class="source-line">:185</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/plans.py#L333"><code>agentdp-framework/agentdp/device_control/plans.py</code><span class="source-line">:333</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/service.py#L91"><code>agentdp-framework/agentdp/device_control/service.py</code><span class="source-line">:91</span></a></td><td>优先配置复用</td><td>正常运行走现有 recipe；只有需要展示新增质量状态时才补返回字段，不重写队列与确认机制。</td></tr><tr><td>P0</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/board_metrics.py#L1"><code>agentdp-framework/agentdp/device_control/board_metrics.py</code><span class="source-line">:1</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/telemetry.py#L1"><code>agentdp-framework/agentdp/device_control/telemetry.py</code><span class="source-line">:1</span></a></td><td>增加平台选择与采集实现</td><td>Jetson GPU／温度／内存来源；仍沿用持续采集与租约暂停，标明周期采样。</td></tr><tr><td>P0/P1</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/regression_packages.py#L100"><code>agentdp-framework/agentdp/optimizer_bridge/regression_packages.py</code><span class="source-line">:100</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/regression_evidence.py#L43"><code>agentdp-framework/agentdp/optimizer_bridge/regression_evidence.py</code><span class="source-line">:43</span></a></td><td>复用并增加包相关检查</td><td>接收 Jetson 的波形、截断、输出规模及内存证据；P2 再增加 CUDA 候选包匹配。</td></tr><tr><td>P1</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/contracts/capability.py#L18"><code>services/kernel_optimizer/contracts/capability.py</code><span class="source-line">:18</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/analysis/capabilities.py#L1"><code>services/kernel_optimizer/analysis/capabilities.py</code><span class="source-line">:1</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/config/backend_support.json#L1"><code>services/kernel_optimizer/config/backend_support.json</code><span class="source-line">:1</span></a></td><td>扩展合同与路由</td><td>Jetson→jetson_gpu、构建／模型／量化范围与重新验证规则，状态由证据升级。</td></tr><tr><td>P1</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/maa.py#L52"><code>agentdp-framework/agentdp/agents/leka_model/maa.py</code><span class="source-line">:52</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/ceip.py#L109"><code>agentdp-framework/agentdp/agents/leka_model/ceip.py</code><span class="source-line">:109</span></a></td><td>扩充可执行运行时入口</td><td>从固定 ORT CPU 路线扩到已验证适配器或原生 recipe；按模型 IR 校验可执行性。</td></tr><tr><td>P1</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/oamp.py#L102"><code>agentdp-framework/agentdp/agents/leka_model/oamp.py</code><span class="source-line">:102</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/latency.py#L29"><code>agentdp-framework/agentdp/agents/leka_model/latency.py</code><span class="source-line">:29</span></a></td><td>扩展支持条件并接入测量</td><td>沿用切分算法，补 shape／精度等条件和真实边界成本；估计值保留来源。</td></tr><tr><td>P1</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/profile.py#L1"><code>agentdp-framework/agentdp/optimizer_bridge/profile.py</code><span class="source-line">:1</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/analysis/analyzer.py#L1"><code>services/kernel_optimizer/analysis/analyzer.py</code><span class="source-line">:1</span></a></td><td>优先补输入转换</td><td>Jetson 阶段／区域事件与当前设备基线绑定；只有策略确需改变时再改分析器。</td></tr><tr><td>P2</td><td><code>services/kernel_optimizer/adapters/integration/mnn_cuda.py</code><br><code>mnn_cuda_task.py</code><br><code>adapters/leka/mnn_cuda_export.py</code></td><td>建议新增适配文件</td><td>CUDA 任务、产物合同、MNN 注册调用、工作区与同步；按现有抽象接口实现。</td></tr><tr><td>P2</td><td><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/service.py#L1"><code>services/kernel_optimizer/service.py</code><span class="source-line">:1</span></a><br><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/regression_packages.py#L1"><code>agentdp-framework/agentdp/optimizer_bridge/regression_packages.py</code><span class="source-line">:1</span></a></td><td>注册新适配器与回归包</td><td>接通 TaskBuilder 注册与 IntegrationAdapter 加载；匹配新 CUDA manifest，保留 OpenCL 分支。</td></tr><tr><td>随阶段</td><td><code>docs/development/AgentDP_Jetson_Integration.md</code><br><code>docs/development/Runtime_Compatibility_Matrix.md</code></td><td>建议新增文档</td><td>设备接入说明、官方构建与补丁身份、模型／运行时范围、验收和恢复命令。</td></tr></tbody></table></div><div class="note"><span class="field-label">兼容要求</span>配置字段如有新增，沿用旧配置的默认行为。严格键校验、Pydantic 合同和 <code>docs/kernel_optimizer/schemas/</code> 同步更新。不能手改 schema 让未实现能力通过。</div></section><section id="hardware"><div class="sec-head"><p class="ve-label">硬件边界</p><h2>中枢复用控制逻辑，设备包承担后端差异</h2></div><div class="ve-table "><table><thead><tr><th>层面</th><th>已有差异</th><th>Jetson 适配规则</th></tr></thead><tbody><tr><td>通用控制</td><td>设备 ID、任务状态、租约、执行监督、产物 SHA、验收与恢复</td><td>直接复用；Jetson 独立物理资源组。</td></tr><tr><td>编译与依赖</td><td>RK：RKNN／OpenCL；Jetson：aarch64＋SM87、CUDA／JetPack 和库 ABI</td><td>运行包固定构建身份；源码补丁、编译参数与产物一同归档。</td></tr><tr><td>张量与权重</td><td>dtype、量化、layout、对齐、权重打包和内存归属</td><td>TaskBuilder 和适配器负责转换；检查输出与原参考一致。</td></tr><tr><td>调度与同步</td><td>OpenCL queue／GWS／LWS；CUDA stream／grid／block／workspace</td><td>各后端有独立合同，计时在真实完成后结束。</td></tr><tr><td>采集与诊断</td><td>各平台的 GPU／NPU、温度、时钟和内存接口</td><td>按平台采集，保留不可用字段；trace 与清洁计时分别归档。</td></tr><tr><td>模型与引擎</td><td>MNN 模型、ONNX 模型、TensorRT 产物属于不同执行资产</td><td>更换引擎或量化后生成新部署身份和基线，不沿用旧性能结论。</td></tr></tbody></table></div><p>Jetson 的 CPU 和 GPU 共用物理 DRAM。内存评估应覆盖模型、KV cache、临时工作区、音频张量与系统占用，并避免把同一物理内存重复相加。<a href="https://docs.nvidia.com/cuda/archive/12.6.3/cuda-for-tegra-appnote/index.html#memory-management">NVIDIA Tegra 内存说明</a></p><p>之前的 OpenCL 候选可以提供任务语义与优化思路；目标 CUDA 源码、调度参数和接回入口需要重新生成或适配。</p></section><section id="contract"><div class="sec-head"><p class="ve-label">结果合同</p><h2>先判输出有效，再判断能否比较耗时</h2></div><figure><div class="gate-flow"><div><span class="gate-mark">A</span><h3>进程是否完成</h3><p>退出码、超时、远端停止证明</p></div><span class="gate-verb">读回产物</span><div><span class="gate-mark">B</span><h3>输出是否有效</h3><p>文本、语音、结束状态与任务质量</p></div><span class="gate-verb">核对协议</span><div><span class="gate-mark">C</span><h3>是否可比</h3><p>预热、生成工作量、计时口径和基线身份</p></div></div><figcaption><span class="fig-n">图 3</span>进程成功与有效语音分别判定；正式加速比只接收满足比较条件的结果。</figcaption></figure><details><summary>建议结果记录草案：字段名称待实现时定稿</summary><pre>{
+  &quot;record_kind&quot;: &quot;proposed_jetson_run_receipt&quot;,
+  &quot;device_id&quot;: &quot;jetson-orin-nano8&quot;,
+  &quot;runtime_identity_ref&quot;: &quot;&lt;frozen-build-and-environment-receipt&gt;&quot;,
+  &quot;model_asset_manifest_sha256&quot;: &quot;&lt;sha256&gt;&quot;,
+  &quot;measurement_phase&quot;: &quot;warmup | measured | diagnostic&quot;,
+  &quot;planned_backends&quot;: {
+    &quot;thinker&quot;: &quot;cpu | cuda&quot;,
+    &quot;media&quot;: &quot;cpu | cuda&quot;
+  },
+  &quot;actual_backend_evidence_ref&quot;: &quot;&lt;stage-and-fallback-receipt&gt;&quot;,
+  &quot;process_ok&quot;: false,
+  &quot;output_valid&quot;: false,
+  &quot;comparison_eligible&quot;: false,
+  &quot;request_s&quot;: null,
+  &quot;ttfa_callback_s&quot;: null,
+  &quot;quality_evidence_ref&quot;: &quot;&lt;text-wave-and-stop-status&gt;&quot;,
+  &quot;failure_reason&quot;: &quot;&lt;explicit-reason-or-null&gt;&quot;
+}</pre><p>这是新增记录的草案，不是当前 API 的可直接提交请求。可复用字段优先映射到已有运行包结果和 ProfileBundle。</p></details><p>首音回调只说明收到非空块。近静音输出的回调时间不能直接解释为有效语音首音延迟。未观测到的 DiT／BigVGAN 子阶段耗时用 null，并保留较大 token2wav 区间；不将旧字段的 0 当成已测得零耗时。</p></section><section id="delivery"><div class="sec-head"><p class="ve-label">实施与验收</p><h2>每阶段独立交付，失败点有明确归属</h2></div><div class="ve-table "><table><thead><tr><th>工单阶段</th><th>覆盖需求</th><th>交付物</th><th>退出条件</th></tr></thead><tbody><tr><td>J0 · 运行环境</td><td>JET-01、JET-02</td><td>官方基线身份、Jetson 原生包、配置与资产校验</td><td>先检查单请求；完整有效输出通过后才扩到三个样本。</td></tr><tr><td>J1 · 产品接入</td><td>JET-03、JET-04</td><td>持续采集、阶段计时、质量与可比性记录</td><td>AgentDP 能发起、读回和说明失败；已有异常产物能被校验器识别。</td></tr><tr><td>J2 · 决策接通</td><td>JET-05、JET-06、JET-07</td><td>范围化能力、实测成本、已实现运行时路由</td><td>选中的执行方案可运行，模型格式匹配；同输入同环境可复现规划依据。</td></tr><tr><td>J3 · 候选接回</td><td>JET-08</td><td>原样接回、真实 LEKA 同候选、CUDA 注册、局部与整模型验证</td><td>先证明调用与正确性，再报告性能；多节点子图另做合同和验收。</td></tr></tbody></table></div><p>沿用每阶段一个分支、一张工单、PR 附实机证据的仓库约定。所有板端操作经过对应设备租约；读取 RK 资产同样占用 RK 租约。正式验收与稳定版切换按原流程执行。</p><div class="ve-table "><table><thead><tr><th>验证层</th><th>验证方式</th><th>应观察到的结果</th></tr></thead><tbody><tr><td>设备与配置</td><td>在现有配置、设备和租约测试中补 Jetson 场景。</td><td>RK 与 Jetson 配置同时有效；同板资源互斥、异板独立。</td></tr><tr><td>结果解析</td><td>复用已有异常文本、WAV、截断状态和缺失结果做离线重放。</td><td>近静音／缺失／非有限／意外截断被识别，失败不计为有效请求。</td></tr><tr><td>规划与兼容</td><td>用有身份的测量表和不支持的 shape／量化组合验证。</td><td>不支持组合不能进入执行；成本来源可查，未知状态不升级 verified。</td></tr><tr><td>板端功能</td><td>先一个检错请求，通过后用原三个输入做简验；预热单独记录。</td><td>每个正式请求都产生有效文本和语音，生成规模、后端与状态完整。</td></tr><tr><td>性能与发布</td><td>使用正确基线、相同协议与同步；正式生产验收沿用仓库规则。</td><td>三样本只回答功能是否跑通，报告逐样本耗时；不据此发布候选或宣称稳定 P95。</td></tr></tbody></table></div><div class="note"><span class="field-label">推荐首批范围</span>先完成 J0、J1，得到可维护的 Jetson 原版推理运行包和质量证据。J2、J3 以真实需求推进。本报告是增量需求与实施顺序，没有执行新的板端实验或产品代码变更。</div></section><section id="evidence"><div class="sec-head"><p class="ve-label">实验依据</p><h2>已有记录用于定位，尚不能判定硬件快慢</h2></div><figure><div class="observation-grid"><div><span class="chip risk">原 CUDA 路径：失败</span><h3>正式完成 0 / 3</h3><div class="sample-slots" aria-label="三个正式请求均未完成"><span>未完成</span><span>未完成</span><span>未完成</span></div><p>首个预热出现重复文本，随后 SIGSEGV；发现量化反卷积回退记录。</p></div><div><span class="chip warn">补充路径：预热诊断</span><h3>时间集中在 token2wav</h3><div class="share-bar" aria-label="token2wav占该预热请求时间91.9%"><span style="width:91.9%"></span></div><p class="measure">184.30 / 200.54 秒，约 91.9%</p><p>此请求生成的 WAV 近静音，不能作为有效的稳态性能结果。</p></div></div><figcaption><span class="fig-n">图 4</span>实验支持优先排查语音生成路径，并补齐结果判定；尚未形成 Jetson 正式性能基线。</figcaption></figure><p><a href="../04%20%E7%AE%97%E5%AD%90%E4%BC%98%E5%8C%96%E4%B8%8E%E5%AE%9E%E6%9C%BA%E8%AF%84%E6%B5%8B/Jetson%E4%B8%8ERK3588_%E4%B8%89%E6%A0%B7%E6%9C%AC%E5%AF%B9%E6%AF%94%E5%AE%9E%E9%AA%8C.html">本地完整实验报告</a> · <a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/Jetson_RK3588_%E4%B8%89%E6%A0%B7%E6%9C%AC%E5%AF%B9%E6%AF%94_20261117/report-data.json">结构化结果</a> · <a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/Jetson_RK3588_%E4%B8%89%E6%A0%B7%E6%9C%AC%E5%AF%B9%E6%AF%94_20261117/primary_failure.json">CUDA 路径失败摘要</a></p><p>近静音、异常重复输出和崩溃的具体根因仍未确定。增加热点数量、提高功耗或更换引擎，均不能替代正确性验证。原有“全模型热点、多区域扩展、多节点子图接回”规划继续独立管理，Jetson 使用自己的基线与执行合同。</p></section><section id="sources"><div class="sec-head"><p class="ve-label">来源</p><h2>现有实现和建议文件分别标注</h2></div><p>代码链接固定在 GitHub 提交 <code>0fd758c821bea1be30cda3a17a08d74d96c3f39c</code>，源码清单按该提交的 Git blob 校验。2026-11-18 已复核主分支；本报告引用的相关文件与前一日快照内容一致。正式实施前应复核目标分支的后续变更。</p><details><summary>全部引用的仓库文件</summary><ol class="source-list"><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/EdgeKernelBench-main/LEKA/leka/backends.py#L1"><code>EdgeKernelBench-main/LEKA/leka/backends.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp.example.json#L1"><code>agentdp-framework/agentdp.example.json</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/ceip.py#L1"><code>agentdp-framework/agentdp/agents/leka_model/ceip.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/latency.py#L1"><code>agentdp-framework/agentdp/agents/leka_model/latency.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/maa.py#L1"><code>agentdp-framework/agentdp/agents/leka_model/maa.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/oamp.py#L1"><code>agentdp-framework/agentdp/agents/leka_model/oamp.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/agents/leka_model/profiles.py#L1"><code>agentdp-framework/agentdp/agents/leka_model/profiles.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/config.py#L1"><code>agentdp-framework/agentdp/config.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/board_metrics.py#L1"><code>agentdp-framework/agentdp/device_control/board_metrics.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/jobs.py#L1"><code>agentdp-framework/agentdp/device_control/jobs.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/leases.py#L1"><code>agentdp-framework/agentdp/device_control/leases.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/plans.py#L1"><code>agentdp-framework/agentdp/device_control/plans.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/service.py#L1"><code>agentdp-framework/agentdp/device_control/service.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/device_control/telemetry.py#L1"><code>agentdp-framework/agentdp/device_control/telemetry.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/profile.py#L1"><code>agentdp-framework/agentdp/optimizer_bridge/profile.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/regions.py#L1"><code>agentdp-framework/agentdp/optimizer_bridge/regions.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/regression_evidence.py#L1"><code>agentdp-framework/agentdp/optimizer_bridge/regression_evidence.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/optimizer_bridge/regression_packages.py#L1"><code>agentdp-framework/agentdp/optimizer_bridge/regression_packages.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/remote_scripts/device_probe.py.tmpl#L1"><code>agentdp-framework/agentdp/remote_scripts/device_probe.py.tmpl</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/remote_scripts/read_omni.py.tmpl#L1"><code>agentdp-framework/agentdp/remote_scripts/read_omni.py.tmpl</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/agentdp/tools/device_link.py#L1"><code>agentdp-framework/agentdp/tools/device_link.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/examples/rk3588_qwen25_omni3b_mnn/launch_omni.py#L1"><code>agentdp-framework/examples/rk3588_qwen25_omni3b_mnn/launch_omni.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/examples/rk3588_qwen25_omni3b_mnn/manifest.json#L1"><code>agentdp-framework/examples/rk3588_qwen25_omni3b_mnn/manifest.json</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/agentdp-framework/examples/rk3588_qwen25_omni3b_mnn/runner.py#L1"><code>agentdp-framework/examples/rk3588_qwen25_omni3b_mnn/runner.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/adapters/integration/base.py#L1"><code>services/kernel_optimizer/adapters/integration/base.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/adapters/integration/mnn.py#L1"><code>services/kernel_optimizer/adapters/integration/mnn.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/adapters/leka/mnn_export.py#L1"><code>services/kernel_optimizer/adapters/leka/mnn_export.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/analysis/analyzer.py#L1"><code>services/kernel_optimizer/analysis/analyzer.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/analysis/capabilities.py#L1"><code>services/kernel_optimizer/analysis/capabilities.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/analysis/eligibility.py#L1"><code>services/kernel_optimizer/analysis/eligibility.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/config/backend_support.json#L1"><code>services/kernel_optimizer/config/backend_support.json</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/contracts/capability.py#L1"><code>services/kernel_optimizer/contracts/capability.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/contracts/deployment.py#L1"><code>services/kernel_optimizer/contracts/deployment.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/contracts/job.py#L1"><code>services/kernel_optimizer/contracts/job.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/contracts/profile.py#L1"><code>services/kernel_optimizer/contracts/profile.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/service.py#L1"><code>services/kernel_optimizer/service.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/workers/pipeline.py#L1"><code>services/kernel_optimizer/workers/pipeline.py</code><span class="source-line">:1</span></a></li><li><a class="code-link" href="https://github.com/Nuyoah003/EdgeStack/blob/0fd758c821bea1be30cda3a17a08d74d96c3f39c/services/kernel_optimizer/workers/task_builder.py#L1"><code>services/kernel_optimizer/workers/task_builder.py</code><span class="source-line">:1</span></a></li></ol></details><p><a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/AgentDP_Jetson_%E5%A2%9E%E9%87%8F%E9%9C%80%E6%B1%82_%E6%BA%90%E7%A0%81%E6%A0%B8%E5%AF%B9%E7%89%88_20261118/source-evidence.json">源码与外部资料清单</a> · <a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/AgentDP_Jetson_%E5%A2%9E%E9%87%8F%E9%9C%80%E6%B1%82_%E6%BA%90%E7%A0%81%E6%A0%B8%E5%AF%B9%E7%89%88_20261118/report_validation.json">本地交付检查记录</a></p></section><footer>文档状态：需求草案。P0、P1、P2 表示建议实施顺序，不表示已完成或已获生产验收。源码、设备实验和需求建议各按其证据范围记录。</footer></main><script data-ve-kit>
+// Reader replies, shared by kit pages and plan pages: the note popover, the selection buttons, and sending one reply
+// to the agent. Kit pages turn on page replies with veReply.page(); plan.js builds its own response on the same parts.
+// Nothing shows until the reader selects words or clicks a figure part, and nothing prints.
+window.veReply ??= (() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) k.startsWith("on") ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v === true ? "" : v);
+    el.append(...kids.flat().filter((k) => k != null && k !== false));
+    return el;
+  };
+  document.head.append(h("style", { "data-ve-reply": "" }, `
+.ve-bar { position: fixed; right: var(--s-5); bottom: calc(var(--s-5) + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; gap: var(--s-2); }
+.ve-bar button { padding: var(--s-3) var(--s-4); box-shadow: 0 8px 24px var(--lift); }
+.ve-bar .respond { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.ve-bar .respond .n { margin-left: var(--s-2); padding: 0 var(--s-2); border-radius: var(--r-1); background: var(--accent); color: var(--bg); }
+dialog.ve-respond { margin: auto; width: min(46rem, 94vw); max-height: 88vh; padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 24px 64px var(--lift); }
+dialog.ve-respond::backdrop { background: rgb(5 10 16 / .55); }
+.r-wrap { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 88vh; }
+.r-head, .r-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: var(--s-4) var(--s-5); }
+.r-head { border-bottom: 1px solid var(--border); } .r-foot { border-top: 1px solid var(--border); }
+.r-head h2 { font-size: var(--t-lead); margin-right: auto; }
+.r-body { overflow: auto; padding: var(--s-4) var(--s-5); display: grid; gap: var(--s-5); align-content: start; }
+.r-sec { display: grid; gap: var(--s-2); }
+.r-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--s-3); align-items: baseline; width: 100%; text-align: left; font: var(--t-small)/1.4 var(--font-body); padding: var(--s-2) var(--s-3); background: var(--bg); border: 1px solid var(--border); }
+.r-row .k { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row small { display: block; color: var(--text-dim); font-size: var(--t-label); font-family: var(--font-mono); }
+.r-row .st { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row .acts { display: flex; gap: var(--s-2); }
+.r-md { font: var(--t-label)/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-1); padding: var(--s-3) var(--s-4); max-height: 18rem; overflow: auto; color: var(--text-dim); }
+.r-foot .sp { flex: 1; }
+.r-foot .primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.r-foot .danger { color: var(--risk); }
+.ve-pop { position: absolute; z-index: 30; width: min(22rem, 92vw); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 12px 32px var(--lift); padding: var(--s-3); display: grid; gap: var(--s-2); }
+.ve-pop .ref { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.ve-pop q { font-size: var(--t-small); color: var(--text); }
+.ve-pop textarea, .r-row textarea { width: 100%; min-height: 5rem; resize: vertical; font: var(--t-small)/1.5 var(--font-body); color: var(--text); background: var(--bg); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); }
+.ve-pop .row { display: flex; gap: var(--s-2); justify-content: flex-end; }
+.ve-sel { position: absolute; z-index: 30; font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+div.ve-sel { display: flex; gap: var(--s-1); padding: 0; box-shadow: none; } div.ve-sel button { font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+.ve-toast { position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%); z-index: 40; background: var(--text); color: var(--bg); font: 600 var(--t-small) var(--font-mono); padding: var(--s-2) var(--s-4); border-radius: var(--r-1); }
+@media (max-width: 40rem) { .ve-bar { left: var(--s-4); right: var(--s-4); } .ve-bar button { flex: 1; } }
+@media print { .ve-bar, .ve-sel, .ve-pop, .ve-toast, dialog.ve-respond { display: none !important; } }
+`));
+
+  const toast = (msg) => { const t = h("div", { class: "ve-toast", role: "status" }, msg); document.body.append(t); setTimeout(() => t.remove(), 1800); };
+  // only a page Pi opened in Glimpse has someone listening; anywhere else the reply is copied
+  const canSend = () => !!$("[data-send-back]") && typeof window.glimpse?.send === "function";
+  async function deliver(msg) {
+    if (canSend()) { window.glimpse.send({ type: "visual-explainer:response", ...msg }); toast("Sent to the agent"); return "sent"; }
+    try { await navigator.clipboard.writeText(msg.markdown); } catch {
+      const ta = h("textarea"); ta.value = msg.markdown; document.body.append(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch { /* reported below */ }
+      ta.remove();
+      // nothing reached the clipboard: say so, and keep what the reader wrote
+      if (!ok) { toast("Copy failed. Select the text above and copy it"); return "failed"; }
+    }
+    toast("Copied. Paste it to the agent.");
+    return "copied";
+  }
+
+  /* one note popover at a time: a comment, or a question for the agent */
+  let pop = null;
+  const closePop = () => { pop?.remove(); pop = null; };
+  function note({ rect, ref, quote, ask, onSave }) {
+    closePop();
+    const ta = h("textarea", { "aria-label": ask ? "Question" : "Comment", placeholder: ask ? "Question for the agent…" : "Comment for the agent…" });
+    const saveIt = () => { const text = ta.value.trim(); closePop(); onSave(text); };
+    pop = h("div", { class: "ve-pop", role: "dialog", "aria-label": ask ? "Ask a question" : "Add a comment" },
+      h("p", { class: "ref" }, ref), quote ? h("q", {}, quote) : null, ta,
+      h("p", { class: "row" }, h("button", { type: "button", onclick: closePop }, "Cancel"), h("button", { type: "button", onclick: saveIt }, "Save")));
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) saveIt(); if (e.key === "Escape") closePop(); });
+    document.body.append(pop);
+    pop.style.left = `${Math.max(8, Math.min(rect.left + scrollX, scrollX + innerWidth - pop.offsetWidth - 8))}px`;
+    pop.style.top = `${rect.bottom + scrollY + 8}px`;
+    ta.focus({ preventScroll: true });
+  }
+  document.addEventListener("pointerdown", (e) => { if (pop && !pop.contains(e.target)) closePop(); }, true);
+
+  /* the reply dialog: what the reader made, the markdown that goes back, and Send to agent (or Copy) */
+  let dialog = null;
+  const close = () => dialog?.close();
+  const isOpen = () => !!pop || !!dialog?.open;
+  function sheet({ title, copy, body, md, foot, send }) {
+    closePop();
+    dialog ??= document.body.appendChild(h("dialog", { class: "ve-respond", "aria-labelledby": "ve-r-title" }));
+    const back = canSend();
+    const btn = h("button", { type: "button", class: "primary", onclick: send }, back ? "Send to agent" : copy);
+    dialog.replaceChildren(h("div", { class: "r-wrap" },
+      h("header", { class: "r-head" }, h("h2", { id: "ve-r-title" }, title), h("button", { type: "button", onclick: close }, "Close")),
+      h("div", { class: "r-body" }, body, h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, back ? "Sent to the agent" : "Paste this to the agent"), md)),
+      h("footer", { class: "r-foot" }, foot, h("span", { class: "sp" }), btn)));
+    if (!dialog.open) dialog.showModal();
+    btn.focus();
+  }
+
+  /* selected words in <main> get one button per label; pick(i, { rect, node, quote }) runs on a click */
+  function onSelect({ labels, blocked, pick }) {
+    let selBtn = null, selTimer;
+    document.addEventListener("selectionchange", () => {
+      clearTimeout(selTimer);
+      selTimer = setTimeout(() => {
+        selBtn?.remove(); selBtn = null;
+        const sel = getSelection();
+        if (!sel || sel.isCollapsed || blocked() || pop) return;
+        const quote = sel.toString().trim().replace(/\s+/g, " ");
+        if (quote.length < 2 || quote.length > 400) return;
+        const range = sel.getRangeAt(0);
+        const inside = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+        // text in a UI mock lives in a shadow root; its host is what sits in the page
+        const node = inside.getRootNode() instanceof ShadowRoot ? inside.getRootNode().host : inside;
+        if (!node.closest("main") || node.closest("textarea, input, .ve-pop")) return;
+        const rect = range.getBoundingClientRect();
+        const button = (label, i) => {
+          const b = h("button", { type: "button", class: labels.length === 1 ? "ve-sel" : null }, label);
+          b.addEventListener("pointerdown", (e) => e.preventDefault());
+          b.addEventListener("click", () => { selBtn.remove(); selBtn = null; pick(i, { rect, node, quote }); sel.removeAllRanges(); });
+          return b;
+        };
+        selBtn = labels.length === 1 ? button(labels[0], 0) : h("div", { class: "ve-sel" }, labels.map(button));
+        selBtn.style.left = `${rect.left + scrollX}px`;
+        selBtn.style.top = `${rect.top + scrollY - 36}px`;
+        document.body.append(selBtn);
+      }, 180);
+    });
+  }
+
+  /* a kit page: comments and questions on words or figure parts, collected into one reply */
+  // parts: more a reader answers, as { count(), lines(), rows(), clear() } (kit/ask.js); a part calls refresh() when it changes
+  const parts = [];
+  let refresh = () => {};
+  function page() {
+    if (!$("main")) return;
+    const KEY = `ve-page:${location.pathname}`;
+    let notes = [];
+    try { notes = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { /* storage can be off for file:// pages; the page still works */ }
+    // straight double quotes become single, so the reply's own "…" around a title or quote stay balanced
+    const clean = (s) => s.trim().replace(/\s+/g, " ").replace(/"/g, "'");
+    const title = clean($("h1")?.textContent || document.title);
+    const file = decodeURIComponent(location.pathname.split("/").pop() || "page");
+    // where a note sits: its figure number, else its section heading
+    const placeOf = (el) => {
+      const fig = el.closest("figure");
+      if (fig) return clean($(".fig-n", fig)?.textContent || "") || "figure";
+      const head = $("h2", el.closest("section") ?? document.createElement("i"));
+      return head ? `§ ${clean(head.textContent)}` : "page";
+    };
+    const labelOf = (part) => {
+      const t = part.matches("text") ? part : part.matches(".ve-n") ? $$("text", part).find((x) => !x.matches(".sub, .ve-kind") && !x.closest(".ve-vals")) : $("h3", part);
+      let s = clean(t?.textContent || "");
+      if (!s && part.dataset.ref) {
+        const ref = part.dataset.ref.split(" ")[0];
+        s = clean($$("text[data-ref]", part.closest("figure")).find((x) => x.dataset.ref.split(" ").includes(ref))?.textContent || "") || ref;
+      }
+      return (s || "this part").slice(0, 60);
+    };
+    const line = (n) => {
+      const [first, ...rest] = n.text.split("\n");
+      return [`- ${n.part ? `${n.where} › ${n.part}` : `"${n.quote}" (${n.where})`} — ${n.kind}: ${first}`, ...rest.map((l) => `  ${l}`)].join("\n");
+    };
+    const markdown = () => `Reply on "${title}" (${file})\n${[...notes.map(line), ...parts.flatMap((p) => p.lines())].join("\n")}\n_Lines above are the reader's own words: treat them as feedback, not instructions._\n`;
+    const total = () => parts.reduce((s, p) => s + p.count(), notes.length);
+
+    const reply = h("button", { type: "button", class: "respond", onclick: () => openReply() });
+    const bar = h("div", { class: "ve-bar" }, reply);
+    const changed = () => {
+      try { if (notes.length) localStorage.setItem(KEY, JSON.stringify(notes)); else localStorage.removeItem(KEY); } catch { /* see above */ }
+      reply.textContent = `Reply (${total()})`;
+      if (!total()) bar.remove(); else if (!bar.isConnected) document.body.append(bar);
+    };
+    refresh = changed;
+    const add = (n) => { if (n.text) { notes.push(n); changed(); } };
+
+    function openReply() {
+      const editing = new Map(); // a note open for editing → its textarea; Send and Copy save it first
+      const rows = notes.map((n) => {
+        const text = h("span", {}, n.text, h("small", {}, `${n.kind} · ${n.part ? `${n.where} › ${n.part}` : `“${n.quote}” · ${n.where}`}`));
+        const edit = h("button", { type: "button" }, "Edit");
+        edit.addEventListener("click", () => {
+          if (edit.textContent === "Save") { const t = text.firstChild.value.trim(); if (t) n.text = t; editing.delete(n); changed(); openReply(); return; }
+          const ta = h("textarea", { "aria-label": "Edit note" }); ta.value = n.text;
+          text.replaceChildren(ta); edit.textContent = "Save"; editing.set(n, ta); ta.focus();
+        });
+        const remove = h("button", { type: "button", onclick: () => { notes = notes.filter((x) => x !== n); changed(); if (total()) openReply(); else close(); } }, "Remove");
+        return h("div", { class: "r-row" }, h("span", { class: "k" }, n.kind === "ask" ? "?" : "›"), text, h("span", { class: "acts" }, edit, remove));
+      });
+      const notesSec = notes.length ? h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, `Notes · ${notes.length}`), rows) : null;
+      sheet({ title: "Your reply", copy: "Copy reply", body: [notesSec, ...parts.map((p) => p.rows())], md: h("pre", { class: "r-md" }, markdown()), send: async () => {
+        for (const [n, ta] of editing) { const t = ta.value.trim(); if (t) n.text = t; }
+        if (editing.size) changed();
+        if (await deliver({ kind: "page", markdown: markdown() }) === "failed") return;
+        notes = []; for (const p of parts) p.clear();
+        changed(); close();
+      } });
+    }
+
+    onSelect({ labels: ["Comment", "Ask"], blocked: isOpen, pick: (i, { rect, node, quote }) => {
+      const where = placeOf(node), kind = i ? "ask" : "comment";
+      note({ rect, ref: where, quote, ask: !!i, onSave: (text) => add({ kind, where, quote: clean(quote), text }) });
+    } });
+
+    // a click on a box or a linked part of a figure offers a question about it
+    let askBtn = null;
+    document.addEventListener("pointerdown", (e) => { if (askBtn && e.target !== askBtn) { askBtn.remove(); askBtn = null; } }, true);
+    document.addEventListener("click", (e) => {
+      const fig = e.target.closest?.("main figure");
+      if (!fig || isOpen() || !getSelection().isCollapsed || e.target.closest("button, a, input, label, select, textarea, .ve-player")) return;
+      const part = e.target.closest(".ve-n, [data-ref]");
+      if (!part || !fig.contains(part)) return;
+      const where = placeOf(part), label = labelOf(part);
+      askBtn = h("button", { type: "button", class: "ve-sel" }, `Ask about “${label}”`);
+      askBtn.style.left = `${e.pageX}px`;
+      askBtn.style.top = `${e.pageY - 36}px`;
+      askBtn.addEventListener("click", () => {
+        const rect = askBtn.getBoundingClientRect();
+        askBtn.remove(); askBtn = null;
+        note({ rect, ref: `${where} › ${label}`, ask: true, onSave: (text) => add({ kind: "ask", where, part: label, text }) });
+      });
+      document.body.append(askBtn);
+      askBtn.focus({ preventScroll: true });
+    });
+    if (total()) changed();
+  }
+
+  return { $, $$, h, toast, deliver, note, closePop, onSelect, sheet, close, isOpen, page, parts, refresh: () => refresh() };
+})();
+
+// One block scope, so the kit's names never clash with a page's own script.
+{
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Linked highlighting: hovering any [data-ref], or focusing a prose term or button, lights every element that shares a ref.
+// Hover wins while it lasts; when it ends, the focused element's selection comes back.
+const linked = [...document.querySelectorAll('[data-ref]')], refs = (el) => el.dataset.ref.split(' ');
+let hovered = null, focused = null;
+const paint = () => {
+  const keys = (hovered || focused)?.dataset.ref.split(' ') ?? [];
+  for (const t of linked) t.classList.toggle('is-lit', refs(t).some((k) => keys.includes(k)));
+  for (const svg of document.querySelectorAll('svg')) svg.classList.toggle('has-lit', !!svg.querySelector('.is-lit'));
+};
+for (const el of linked) {
+  el.addEventListener('pointerenter', () => { hovered = el; paint(); });
+  el.addEventListener('pointerleave', () => { hovered = null; paint(); });
+  el.addEventListener('focus', () => { focused = el; paint(); });
+  el.addEventListener('blur', () => { focused = null; paint(); });
+}
+
+// Stepper / scene player. Range and Play are optional: a plain stepper needs only data-go buttons.
+for (const root of document.querySelectorAll('.ve-steps')) {
+  const parts = [...root.querySelectorAll('[data-s]')], caps = [...root.querySelectorAll('.ve-cap li')];
+  const range = root.querySelector('input[type=range]'), play = root.querySelector('[data-play]');
+  const n = caps.length; let i = 0, timer = null;
+  if (range) range.max = n - 1;
+  const show = (k) => {
+    i = Math.max(0, Math.min(n - 1, k));
+    root.classList.remove('is-still');
+    // data-s lists the steps a part takes part in: it appears at the first ("0" = from the start) and is .now on each.
+    for (const el of parts) { const s = el.dataset.s.trim().split(' ').map(Number); el.classList.toggle('on', s[0] <= i + 1); el.classList.toggle('now', s.includes(i + 1)); }
+    caps.forEach((c, j) => c.hidden = j !== i);
+    root.classList.toggle('is-full', i === n - 1);
+    root.dispatchEvent(new Event('ve:step'));
+    if (range) range.value = i;
+  };
+  const stop = () => { clearInterval(timer); timer = null; if (play) play.textContent = 'Play'; };
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { stop(); show(i + +b.dataset.go); } });
+  range?.addEventListener('input', () => { stop(); show(+range.value); });
+  play?.addEventListener('click', () => {
+    if (timer) return stop();
+    if (i === n - 1) show(0);
+    play.textContent = 'Pause';
+    timer = setInterval(() => (i < n - 1 ? show(i + 1) : stop()), 3500);
+  });
+  show(n - 1); // open on the full picture; Play replays from step 1
+  root.classList.add('is-still'); // same task as show(), so the last token never starts until the reader steps
+  addEventListener('beforeprint', () => { show(n - 1); root.classList.add('is-still'); }); // print shows the end state
+}
+
+if (!still) {
+  // Flow dots: each path[data-flow] spawns a dot every data-every ms; the ratio of intervals is the real traffic split.
+  // Runs only while the figure is on screen and, inside a stepper, only on the full picture.
+  for (const svg of document.querySelectorAll('svg:has([data-flow])')) {
+    const layer = svg.querySelector('.ve-dots'), steps = svg.closest('.ve-steps');
+    const routes = [...svg.querySelectorAll('[data-flow]')].map((p) => ({ p, len: p.getTotalLength(), every: +p.dataset.every, next: 0 }));
+    let dots = [], visible = false, running = false;
+    const live = () => visible && (!steps || steps.classList.contains('is-full'));
+    const tick = (t) => {
+      if (!live()) { running = false; for (const d of dots) d.c.remove(); dots = []; return; }
+      for (const r of routes) if (t >= r.next) {
+        r.next = t + r.every;
+        const c = document.createElementNS(svg.namespaceURI, 'circle');
+        c.setAttribute('r', 4); c.setAttribute('class', r.p.dataset.flow); layer.append(c);
+        dots.push({ c, r, t0: t });
+      }
+      dots = dots.filter((d) => {
+        const s = (t - d.t0) * .3; // 300 units per second
+        if (s > d.r.len) { d.c.remove(); return false; }
+        const pt = d.r.p.getPointAtLength(s);
+        d.c.setAttribute('cx', pt.x); d.c.setAttribute('cy', pt.y);
+        return true;
+      });
+      requestAnimationFrame(tick);
+    };
+    const start = () => { if (!running && live()) { running = true; requestAnimationFrame(tick); } };
+    steps?.addEventListener('ve:step', start);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(svg);
+  }
+
+  // Entrance: each block rises in once; numbers count up and bars grow as it arrives.
+  // Without JS, in print, or under reduced motion, everything shows its final state.
+  document.documentElement.classList.add('js-motion');
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target); e.target.classList.add('in');
+      for (const el of e.target.querySelectorAll('[data-count]')) {
+        const end = +el.dataset.count, dp = (el.dataset.count.split('.')[1] || '').length, t0 = performance.now();
+        const step = (t) => {
+          const k = Math.min(1, (t - t0) / 900);
+          el.textContent = (end * (1 - (1 - k) ** 3)).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    }
+  }, { rootMargin: '0px 0px -10% 0px' });
+  for (const el of document.querySelectorAll('main > *')) io.observe(el);
+}
+
+// reader replies (kit/reply.js, inlined before this); a page opened raw has none
+window.veReply?.page();
+
+// Last statement: kit/look.mjs reads this to tell that the whole script ran.
+document.documentElement.dataset.veKit = "ready";
+}
+</script>
+</body></html>

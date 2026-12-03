@@ -1,0 +1,675 @@
+<!doctype html><html lang="zh-CN" data-register="blueprint"><head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AgentDP 全模型热点与多区域优化｜需求规格 v1</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M18 40V24l14-8 14 8v16l-14 8-14-8Z' fill='none' stroke='%23fbbf24' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%2338bdf8'/%3E%3C/svg%3E"><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style data-ve-kit>
+/* visual-explainer kit. The renderer inlines this file at <link rel="stylesheet" data-ve-kit>.
+   Tokens sit in :where(), so a page's own :root rules (topic motif, a named palette) always win.
+   A page picks its register with <html data-register="instrument|blueprint|paper|editorial">; Instrument is the default. */
+
+/* scale, shared by every register */
+:where(:root) {
+  color-scheme: light dark;
+  --t-label: .75rem; --t-small: .875rem; --t-body: 1rem; --t-lead: 1.25rem; --t-h2: 1.625rem; --t-h1: clamp(2.25rem, 5.5vw, 4rem);
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4.5rem;
+  --r-1: 4px; --r-2: 10px;
+  --ease: cubic-bezier(.16,1,.3,1); --fast: 150ms; --med: 300ms; --slow: 500ms;
+}
+
+/* Instrument (default): Geist, near-black and amber; dark first */
+:where(:root) {
+  --bg: #0b0d0c; --surface: #121614; --border: #1f2522; --border-bright: #5e6662;
+  --text: #e6ebe8; --text-dim: #919d97; --accent: #f2a93b; --accent-dim: rgba(242,169,59,.14);
+  --ok: #6fcf97; --warn: #e8c547; --risk: #ef6f5c; --info: #6cb6e0;
+  --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  --font-body: 'Geist', 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-display: var(--font-body); --display-weight: 600;
+  --stage: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 13%, transparent) 1px, transparent 1.5px) 0 0 / 20px 20px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root) {
+    --bg: #f4f5f3; --surface: #ffffff; --border: #dfe3e0; --border-bright: #888e8b;
+    --text: #121614; --text-dim: #545e59; --accent: #955700; --accent-dim: rgba(149,87,0,.12);
+    --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890;
+    --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  }
+}
+
+/* Blueprint: IBM Plex, blue-black, a 24px line grid on the stage, r-1 everywhere; dark first */
+:where(:root[data-register="blueprint"]) {
+  --bg: #0d1520; --surface: #132031; --border: #22324a; --border-bright: #596b87;
+  --text: #e3ecf5; --text-dim: #92a6bb; --accent: #ffb547; --accent-dim: rgba(255,181,71,.14);
+  --ok: #6fd3a0; --warn: #e8d36a; --risk: #ff7b6b; --info: #7cc0f0;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --r-2: 4px;
+  --stage: linear-gradient(color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root[data-register="blueprint"]) {
+    --bg: #f2f6fa; --surface: #ffffff; --border: #d6e0ea; --border-bright: #818f9e;
+    --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --accent-dim: rgba(163,71,0,.12);
+    --ok: #1c7443; --warn: #776300; --risk: #b0341e; --info: #145f99;
+  }
+}
+
+/* Paper: Newsreader headings over Atkinson Hyperlegible, ink blue; light first */
+:where(:root[data-register="paper"]) {
+  --bg: #f7f7f4; --surface: #ffffff; --border: #e3e3dc; --border-bright: #8e8e8a;
+  --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --accent-dim: rgba(44,76,208,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Atkinson Hyperlegible Next', 'Segoe UI', sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --font-display: 'Newsreader', Georgia, serif; --display-weight: 500;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="paper"]) {
+    --bg: #111316; --surface: #181b1f; --border: #262a30; --border-bright: #62676c;
+    --text: #e8e8e3; --text-dim: #9ba1a9; --accent: #93a6ff; --accent-dim: rgba(147,166,255,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f0806b; --info: #6fb8dc;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* Editorial: Instrument Serif display over Instrument Sans; light first */
+:where(:root[data-register="editorial"]) {
+  --bg: #fbfbf9; --surface: #f1f0ec; --border: #e2e0da; --border-bright: #8c8a85;
+  --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --accent-dim: rgba(204,52,24,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Instrument Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Instrument Serif', Georgia, serif; --display-weight: 400;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="editorial"]) {
+    --bg: #0f0f0f; --surface: #1a1a19; --border: #2b2a28; --border-bright: #696763;
+    --text: #f2f0eb; --text-dim: #a4a19b; --accent: #ff6e50; --accent-dim: rgba(255,110,80,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f57fa2; --info: #7cb8e8;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* base */
+html { font-size: 17px; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 400 var(--t-body)/1.6 var(--font-body); text-wrap: pretty; font-kerning: normal; font-synthesis: none; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-dim); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { max-width: 64rem; margin: 0 auto; padding: var(--s-8) var(--s-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
+section, figure, header { min-width: 0; }
+header { display: grid; gap: var(--s-4); }
+header + figure { margin-top: calc(var(--s-6) - var(--s-8)); }
+/* text-box trims to cap height and baseline, so gaps are measured from the letters, not the line box */
+h1, h2, .kpi .val { text-box: trim-both cap alphabetic; }
+h1 { font-size: var(--t-h1); line-height: 1.05; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.035em; text-wrap: balance; max-width: 16ch; margin-bottom: var(--s-2); }
+h1 .num { color: var(--accent); font-variant-numeric: tabular-nums; }
+h2 { font-size: var(--t-h2); line-height: 1.2; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.015em; text-wrap: balance; }
+/* section opener: hairline, mono label in columns 1–3, h2 in 4–12, on one baseline */
+.sec-head { display: grid; gap: var(--s-3) var(--s-5); align-items: baseline; border-top: 1px solid var(--border); padding-top: var(--s-5); margin-bottom: var(--s-6); }
+@media (min-width: 52rem) { .sec-head { grid-template-columns: 3fr 9fr; } }
+/* the other opener, a bare label above the h2, gets the same gaps, so the h2 never sits on the figure below */
+section > .ve-label:has(+ h2) { margin-bottom: var(--s-3); }
+section > h2 { margin-bottom: var(--s-6); }
+h3 { font-size: var(--t-body); line-height: 1.3; font-weight: 600; }
+.eyebrow { display: flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.eyebrow::before { content: ''; width: 1.25rem; height: 2px; background: currentColor; }
+.ve-label { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.caps { text-transform: uppercase; letter-spacing: .08em; font-weight: 600; color: var(--text); }
+.lead { font-size: var(--t-lead); line-height: 1.5; color: var(--text-dim); max-width: 44ch; }
+.lead b { color: var(--text); font-weight: 600; }
+.meta { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.unit { font-size: .5em; font-weight: 500; color: var(--text-dim); letter-spacing: 0; }
+code { font: .875em var(--font-mono); font-variant-ligatures: none; }
+
+/* figure: the stage is a faint dot grid, so nodes read as objects placed on it */
+.frame { background: var(--stage), var(--bg); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-5); overflow-x: auto; }
+figcaption { font-size: var(--t-body); color: var(--text-dim); margin-top: var(--s-3); max-width: 65ch; }
+.fig-n { font: 600 var(--t-label) var(--font-mono); color: var(--text); margin-right: var(--s-2); }
+
+/* diagram kit (references/diagrams.md) */
+/* min-width keeps 14-unit labels >= 12px as rendered; narrow screens scroll the frame instead. kit/render.mjs sets --ve-min for a viewBox wider than 816. */
+.ve-svg { width: 100%; min-width: var(--ve-min, 700px); height: auto; display: block; font: 500 17px var(--font-body); }
+.ve-n .sh { fill: url(#ve-node); stroke: var(--border-bright); stroke-width: 1.5; filter: drop-shadow(0 6px 14px var(--lift)); transition: stroke var(--fast) var(--ease), opacity var(--med) var(--ease); }
+.ve-n .lid { fill: var(--node-top); }
+.ve-n.is-key .sh { fill: color-mix(in srgb, var(--accent) 11%, var(--surface)); stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--accent) var(--halo), transparent)); }
+.ve-n text { fill: var(--text); text-anchor: middle; dominant-baseline: central; font-weight: 600; }
+.ve-n .sub { fill: var(--text-dim); font: 500 14px var(--font-mono); }
+.ve-n .gl { fill: none; stroke: var(--text-dim); stroke-width: 1.5; stroke-linejoin: round; }
+.ve-n .ve-kind { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.ve-n.is-key .gl { stroke: var(--accent); }
+.ve-e { fill: none; stroke: var(--text-dim); stroke-width: 1.75; marker-end: url(#ve-ah); }
+.ve-e.is-hot { stroke: var(--accent); stroke-width: 2.75; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.ve-e.is-async { stroke-dasharray: 6 5; }
+.ve-el { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+.ve-el.l { text-anchor: end; } .ve-el.r { text-anchor: start; }
+/* a dashed boundary around a group, with a mono tag in its corner */
+.ve-bnd { fill: none; stroke: var(--border-bright); stroke-width: 1; stroke-dasharray: 6 5; }
+.ve-bnd-t { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+/* a slot in a queue or worker pool; .is-on fills it (.on is the stepper's) */
+.ve-slot { fill: var(--surface); stroke: var(--border-bright); stroke-width: 1.25; }
+.ve-slot.is-on { fill: var(--accent-dim); stroke: var(--accent); stroke-width: 1.75; }
+/* chart axes and ticks, and their labels */
+.ve-axis { fill: none; stroke: var(--border-bright); stroke-width: 1; }
+.ve-axis-t { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; font-variant-numeric: tabular-nums; }
+/* <ve-flow> on a page: its labels stay at 12 px or more, and a small drawing grows no more than 1.3× (kit/flow.mjs sets both) */
+.ve-svg.ve-flow { min-width: var(--min); max-width: var(--max); }
+/* flags on <ve-flow> parts: new, gone (an arrow also gets ✕) */
+.ve-n.is-new .sh { stroke: var(--ok); stroke-dasharray: 6 4; }
+.ve-n.is-gone .sh { stroke: var(--risk); stroke-dasharray: 3 4; opacity: .7; }
+.ve-n.is-gone text { text-decoration: line-through; }
+.ve-e.is-new { stroke: var(--ok); }
+.ve-e.is-gone { stroke: var(--risk); stroke-dasharray: 3 4; }
+.ve-x { fill: var(--risk); font: 600 16px var(--font-mono); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; }
+/* <ve-stack>: one bar split in proportion; labels under their segments */
+.ve-stack rect { fill: color-mix(in srgb, var(--text) 9%, var(--surface)); stroke: var(--border-bright); stroke-width: 1.5; }
+.ve-stack rect.hot { fill: var(--accent-dim); stroke: var(--accent); }
+.ve-stack text { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+
+/* numbered callouts and edge numbers (references/diagrams.md): .now fills the current one; .q keeps an edge number quiet until its step */
+.ve-co circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.75; }
+.ve-co text { fill: var(--accent); font: 600 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+.ve-co.now circle { fill: var(--accent); } .ve-co.now text { fill: var(--surface); }
+.ve-co.q circle { stroke: var(--border-bright); } .ve-co.q text { fill: var(--text-dim); }
+.ve-co.q.now circle { fill: var(--accent); stroke: var(--accent); } .ve-co.q.now text { fill: var(--surface); }
+
+/* dimension lines (references/diagrams.md) */
+.ve-dim path { fill: none; stroke-width: 1; } .ve-dim .ext { stroke: var(--border-bright); } .ve-dim .ln { stroke: var(--text-dim); }
+.ve-dim text { fill: var(--text); font: 500 14px var(--font-mono); text-anchor: middle; }
+.ve-dim.is-key .ln { stroke: var(--accent); } .ve-dim.is-key text { fill: var(--accent); }
+
+/* flow dots: they travel under the nodes, so a dot enters a box and leaves from the far side */
+[data-flow] { fill: none; stroke: none; }
+.ve-dots circle { fill: var(--text); }
+.ve-dots .hit { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); }
+.ve-steps:not(.is-full) .ve-dots { display: none; }
+
+/* linked highlighting: same data-ref lights up together */
+/* Dim shapes, never text below 4.5:1: unlit labels drop to --text-dim instead of fading. */
+.ve-ref { text-decoration: underline dotted var(--text-dim) 1px; text-underline-offset: .22em; border-radius: var(--r-1); transition: background var(--fast) var(--ease); }
+.ve-ref.is-lit { background: var(--accent-dim); text-decoration-color: var(--accent); }
+svg [data-ref] { transition: opacity var(--med) var(--ease); }
+svg.has-lit path[data-ref]:not(.is-lit), svg.has-lit g[data-ref]:not(.is-lit) .sh { opacity: .25; }
+svg.has-lit g[data-ref]:not(.is-lit) text, svg.has-lit text[data-ref]:not(.is-lit) { fill: var(--text-dim); }
+.ve-n.is-lit .sh { stroke: var(--accent); }
+.ve-e.is-lit { stroke: var(--accent); }
+.ve-el.is-lit { fill: var(--text); }
+.case.is-lit { border-color: var(--accent); }
+
+/* stepper / scene player */
+/* Future steps: shapes stay as a faint outline; their labels are hidden, not faded to an unreadable gray. */
+.ve-steps [data-s] { transition: opacity var(--slow) var(--ease), stroke-dashoffset var(--slow) var(--ease); }
+.ve-steps [data-s]:not(.on) { opacity: .15; }
+.ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 0; }
+.ve-steps path[pathLength][data-s] { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ve-steps path[pathLength][data-s].on { stroke-dashoffset: 0; }
+.ve-steps .ve-n.now > .sh { stroke: var(--accent); }
+/* replay: the edges that fired light until the full picture, and each token runs its path once, after --d; edges and nodes still show the step without tokens */
+.ve-steps:not(.is-full) .ve-e.now { stroke: var(--accent); stroke-width: 2.75; }
+.ve-tok { fill: var(--accent); visibility: hidden; }
+.ve-steps:not(.is-still) .ve-tok.now { visibility: visible; animation: ve-run var(--dur, 900ms) ease-in-out var(--d, 0ms) both; }
+@keyframes ve-run { from { offset-distance: 0%; opacity: 0; } 10%, 75% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
+/* a part that comes and goes (a queued job, a busy slot): shown only on the steps its data-s lists, arriving after --d */
+.ve-steps .ve-at { transition: opacity var(--med) var(--ease); }
+.ve-steps .ve-at:not(.now) { opacity: 0; }
+.ve-steps .ve-at.now { transition-delay: var(--d, 0ms); }
+/* a changing value: one text per step at one spot; the latest step's shows, swapped without a crossfade */
+.ve-steps .ve-vals text { transition: none; }
+.ve-vals text.on:has(~ text.on) { opacity: 0; }
+.ve-player { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-4); }
+.ve-cap { grid-column: 1 / -1; list-style: none; padding: 0; min-height: 3.2em; }
+.ve-cap li::before { content: attr(data-n); font: 600 var(--t-label) var(--font-mono); color: var(--accent); margin-right: var(--s-3); font-variant-numeric: tabular-nums; }
+.ve-player input { accent-color: var(--accent); min-width: 0; }
+button { font: 500 var(--t-small) var(--font-mono); color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); cursor: pointer; transition: border-color var(--fast) var(--ease); }
+button:hover, button:focus-visible { border-color: var(--accent); }
+
+/* KPI strip: one frame, cells split by hairlines, each number with its picture. Flex, so a wrapped last row stretches instead of leaving an empty gray cell. */
+.kpis { display: flex; flex-wrap: wrap; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--r-2); overflow: hidden; }
+.kpi { flex: 1 1 14rem; background: var(--surface); padding: var(--s-5); display: grid; grid-template-rows: auto auto 1fr; gap: var(--s-3); min-width: 0; }
+.kpi .val { font: 600 2.75rem/1 var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.ve-waffle { align-self: end; width: 11rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-waffle text { fill: var(--text-dim); dominant-baseline: central; }
+.ann { fill: none; stroke: var(--text-dim); stroke-width: 1; }
+.ve-bars { align-self: end; width: 100%; max-width: 16rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-bars text { fill: var(--text-dim); dominant-baseline: central; }
+.ve-bars rect { fill: var(--border-bright); transform-box: fill-box; transform-origin: left; transition: transform 900ms var(--ease) 150ms; }
+.ve-bars .hot { fill: var(--accent); }
+.ve-bars .hot + text { fill: var(--text); }
+
+/* small multiples: one mini diagram per case; the changed part takes the case's status color */
+.cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr)); gap: var(--s-4); }
+.case { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-4); display: grid; gap: var(--s-3); align-content: start; transition: border-color var(--fast) var(--ease); }
+.case[data-st=ok] { --st: var(--ok); } .case[data-st=warn] { --st: var(--warn); } .case[data-st=risk] { --st: var(--risk); }
+.ve-mini { width: 100%; height: auto; font: 600 15px var(--font-body); }
+.ve-mini .ve-n .sh { filter: none; }
+/* a .cases column is never under 14.5rem, so a mini is ≥ 211 px and 14 units render ≥ 12.3 px */
+.ve-mini .ve-n .sub { font-size: 14px; }
+.ve-mini .is-st.ve-e { stroke: var(--st); stroke-width: 2.75; }
+.ve-mini .is-st .sh { stroke: var(--st); stroke-width: 2; }
+.ve-mini .is-st .sub { fill: var(--st); }
+.ve-mini .is-off { stroke-dasharray: 5 4; }
+.ve-mini .ve-e.is-off { opacity: .35; }
+
+/* chips */
+.chip { display: inline-flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); padding: 2px var(--s-2); border: 1px solid currentColor; border-radius: var(--r-1); white-space: nowrap; justify-self: start; }
+.chip::before { content: ''; width: .5rem; height: .5rem; background: currentColor; }
+.chip.ok { color: var(--ok); } .chip.ok::before { border-radius: 50%; }
+.chip.warn { color: var(--warn); } .chip.warn::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.chip.risk { color: var(--risk); }
+
+/* a table: a scroll frame, the header in the label style, row rules only; .num cells are right-aligned numbers */
+.ve-table { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-2); }
+.ve-table table { border-collapse: collapse; width: 100%; font-size: var(--t-body); font-variant-numeric: tabular-nums; }
+.ve-table th, .ve-table td { padding: var(--s-3) var(--s-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.ve-table thead th { background: var(--surface); font: 600 var(--t-label)/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.ve-table tbody th { font-weight: 600; }
+.ve-table tbody tr:last-child > * { border-bottom: 0; }
+.ve-table .num { text-align: right; font-family: var(--font-mono); }
+.ve-table td small { display: block; color: var(--text-dim); font-size: var(--t-small); }
+
+details { border-top: 1px solid var(--border); padding-top: var(--s-4); color: var(--text-dim); font-size: var(--t-body); }
+summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bottom: var(--s-2); }
+/* sources stay visible: readers check them without hunting for a toggle */
+.sources { border-top: 1px solid var(--border); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
+
+/* entrance: blocks rise in once; bars grow as their block arrives (JS adds .js-motion only when motion is allowed) */
+.js-motion main > * { transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease); }
+.js-motion main > :not(.in) { opacity: 0; transform: translateY(1rem); }
+.js-motion main > :not(.in) .ve-bars rect { transform: scaleX(0); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .ve-tok { display: none; } }
+
+@media print {
+  /* Print uses the register's light foregrounds on white, every step fully drawn, and no effects. */
+  :where(:root) { --bg: #fff; --surface: #fff; --border: #dfe3e0; --border-bright: #888e8b; --text: #121614; --text-dim: #545e59; --accent: #955700; --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890; --node-top: #fff; }
+  :where(:root[data-register="blueprint"]) { --border: #d6e0ea; --border-bright: #818f9e; --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --warn: #776300; --info: #145f99; }
+  :where(:root[data-register="paper"]) { --border: #e3e3dc; --border-bright: #8e8e8a; --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94; }
+  :where(:root[data-register="editorial"]) { --border: #e2e0da; --border-bright: #8c8a85; --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94; }
+  .ve-player button, .ve-player input, .ve-dots { display: none; }
+  .frame { overflow: visible; background: #fff; } .ve-svg, .ve-svg.ve-flow { min-width: 0; }
+  .frame, .case, .kpi { break-inside: avoid; } h2 { break-after: avoid; }
+  svg * { filter: none !important; }
+  .js-motion main > * { opacity: 1 !important; transform: none !important; }
+  .js-motion .ve-bars rect { transform: none !important; }
+  .ve-steps [data-s]:not(.on), .ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 1; }
+  .ve-steps .ve-at:not(.now) { opacity: 0; }
+  .ve-steps path[pathLength][data-s] { stroke-dashoffset: 0; }
+  .ve-tok, .ve-vals text:not(:last-child) { display: none; }
+}
+</style><style>main{max-width:1160px;margin:auto;padding:var(--s-6)}body{font-family:"IBM Plex Sans","PingFang SC","Noto Sans CJK SC",sans-serif;line-height:1.8}h1,h2,h3{font-family:"IBM Plex Sans","PingFang SC",sans-serif}h1{font-size:clamp(30px,4vw,52px);max-width:22ch}h2{font-size:var(--t-h2);margin-top:var(--s-8)}h3{margin-top:var(--s-6)}p,li{max-width:96ch}p,li,td,th{overflow-wrap:anywhere}section{scroll-margin-top:var(--s-6)}.ve-table{margin:var(--s-5) 0;overflow-x:auto}.ve-table table{width:100%;min-width:620px}.ve-table th,.ve-table td{vertical-align:top;white-space:normal;line-height:1.65;padding:var(--s-3)}.ve-table td:first-child{min-width:100px}code,pre{font-family:"IBM Plex Mono",monospace;font-size:var(--t-small)}pre{padding:var(--s-4);background:var(--surface);overflow-x:auto;line-height:1.7}nav{display:flex;flex-wrap:wrap;gap:var(--s-3);margin:var(--s-5) 0}nav a{font-size:var(--t-small)}.note{background:var(--surface);padding:var(--s-4);border:1px solid var(--border);margin:var(--s-4) 0}.meta{font-size:var(--t-small);color:var(--text-dim)}.split{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-5)}.chain{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-3)}.chain b{border:1px solid var(--border-bright);padding:var(--s-3)}.chain span{font-size:var(--t-small);color:var(--text-dim)}details{margin:var(--s-4) 0}summary{cursor:pointer}a{color:var(--accent)}@media(max-width:700px){main{padding:var(--s-4)}.split{grid-template-columns:1fr}}@media print{nav{display:none}body{background:#fff}main{padding:0}.ve-table{overflow:visible}.ve-table table{min-width:0}h2{break-after:avoid}tr,figure{break-inside:avoid}a{color:inherit}}</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ve-ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+    <linearGradient id="ve-node" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--node-top)"/><stop offset="1" style="stop-color:var(--surface)"/></linearGradient>
+    <pattern id="ve-w-on" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="8" height="8" rx="1.5" style="fill:var(--accent)"/></pattern>
+    <pattern id="ve-w-off" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1.5" y="1.5" width="7" height="7" rx="1.5" style="fill:none;stroke:var(--text-dim)"/></pattern>
+  </defs>
+</svg><main><header><p class="eyebrow">EdgeStack · 产品需求规格 · v1.0 · 2026-11-17</p><h1>AgentDP 全模型热点与多区域优化</h1><p class="lead">让中枢从完整运行证据形成候选池，在预算内逐步扩大优化范围，并把真实 LEKA 产物转换为可验证、可组合的 MNN 候选包。</p><p class="meta">文档状态：待评审的目标规格。当前只生成方案与分析产物，未实施新功能、未运行板端实验、未创建工单或 PR。</p></header><figure><div class="frame"><svg class="ve-svg ve-flow" style="--min: 600px; --max: 910px" viewBox="0 0 700 336" role="img" aria-label="AgentDP 从全模型运行证据生成候选，服务在预算内逐个选择并调用未修改的 LEKA，转换后的多个候选或多节点子图由 MNN 执行，结果反馈到调度器。"><g><path class="ve-e" d="M156 48H280"/><text class="ve-el" x="218" y="39">映射并枚举</text></g><g><path class="ve-e" d="M420 48H544"/><text class="ve-el" x="482" y="39">筛选可执行项</text></g><g><path class="ve-e is-hot" d="M614 80V136"/><text class="ve-el r" x="622" y="113">按租约下发</text></g><g><path class="ve-e" d="M544 168H420"/><text class="ve-el" x="482" y="159">封存原候选</text></g><g><path class="ve-e" d="M280 168H156"/><text class="ve-el" x="218" y="159">注册并替换</text></g><g><path class="ve-e" d="M86 200V256"/><text class="ve-el r" x="94" y="233">运行并留证</text></g><g><path class="ve-e" d="M156 288H280"/><text class="ve-el" x="218" y="279">提交验收</text></g><g class="ve-n" transform="translate(16 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">全模型证据</text><text class="sub" x="70" y="46">所有活动阶段与后端</text></g><g class="ve-n" transform="translate(280 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">候选生成</text><text class="sub" x="70" y="46">单节点与连通子图</text></g><g class="ve-n is-key" transform="translate(544 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">收益预算调度</text><text class="sub" x="70" y="46">3→5 · 逐个追加</text></g><g class="ve-n" transform="translate(544 136)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">LEKA 搜索</text><text class="sub" x="70" y="46">现有公开任务接口</text></g><g class="ve-n" transform="translate(280 136)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">转换与打包</text><text class="sub" x="70" y="46">ABI与权重</text></g><g class="ve-n" transform="translate(16 136)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">MNN 组合接入</text><text class="sub" x="70" y="46">独立区域与子图</text></g><g class="ve-n" transform="translate(16 256)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">验证与反馈</text><text class="sub" x="70" y="46">调用与数值</text></g><g class="ve-n" transform="translate(280 256)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="25">技能包召回</text><text class="sub" x="70" y="46">验收后召回</text></g></svg></div><figcaption>图 1：本轮规划补齐上游发现、反馈调度和 MNN 多区域接入；LEKA 搜索实现保持原样。</figcaption></figure><nav><a href="#scope">范围</a><a href="#baseline">现状</a><a href="#requirements">需求</a><a href="#discovery">候选生成</a><a href="#scheduler">调度</a><a href="#mnn">MNN 接入</a><a href="#contracts">契约</a><a href="#ux">产品交互</a><a href="#tests">验收</a><a href="#budget">实验预算</a><a href="#delivery">阶段交付</a><a href="#sources">依据</a></nav><section id="scope"><h2>1. 建设范围与完成定义</h2><ul><li><b>改动所有权：</b>AgentDP 中枢、Kernel Optimizer 服务、项目自有 MNN 适配/补丁/构建层、相应测试和文档。下游 <code>EdgeKernelBench-main/LEKA/</code> 源码不改；不要求 LEKA 为本项目添加新接口。</li><li><b>第一版全模型覆盖：</b>枚举一次业务请求实际经过的模型阶段、部署分区和后端；对可观测的 MNN 模型导入完整执行图与逐执行单元 profile。其他后端保留阶段级观测及不可见原因。不能把一个 BigVGAN 节点加“剩余时间”称为全模型逐算子 profile。</li><li><b>第一版执行范围：</b>同一已授权 MNN 分区、同一设备/后端内的无副作用静态形状桶。先支持多个独立区域组合替换，再支持原模型中 2～4 个节点的连通、可闭合子图；节点数上限是首版枚举策略，可配置扩展，不等同于区域数量上限。</li><li><b>产品成功：</b>全模型候选由数据生成；调度器确实能新增第 4、5 个区域；至少一个包含多个原模型节点的候选由真实 LEKA 参与后接入 MNN 并完成推理；用户能看到效果、覆盖缺口和停止原因。性能未提升时仍如实形成 rejected/inconclusive 结果。</li><li><b>生产采用：</b>沿用冻结的质量、内存、稳定性、噪声与正式回归门禁。功能通过、模型真实参与、候选晋级、稳定加速、accepted 和发布分别记录。</li><li><b>后续扩展：</b>任意动态控制流、跨分区/跨设备融合、KV 状态改写、任意 NPU kernel 注入不属于首版支持范围；发现器仍保留这些热点及缺口，不静默删除。</li></ul><p>术语：<b>原模型节点</b>是图中的计算节点；<b>区域</b>是一次可替换的边界，可以含一个或多个节点；<b>kernel</b>是编译后的设备程序；<b>候选包</b>是某个区域的一个实现；<b>组合包</b>是同一模型版本下一组相容候选。一个区域可能包含多个 kernel。</p></section><section id="baseline"><h2>2. 已有能力与本次需要补齐的差距</h2><div class="ve-table"><table><thead><tr><th>能力</th><th>当前可核实状态</th><th>本次目标</th></tr></thead><tbody><tr><td>候选发现</td><td>regions.py 读取 spec.regions；现有实机目录只有一个 Deconv 区域。</td><td>由部署图和全模型 profile 自动产生广泛候选，保留不可执行项及原因。</td></tr><tr><td>排序与预算</td><td>已按 r25 情景收益排序，已有预算、租约、preflight。max_regions 默认 3，之前实验显式设为 1。</td><td>分别管理候选池、初始批次、总尝试上限、单次预算和最终验收预留。</td></tr><tr><td>反馈扩展</td><td>_extend_best 只追加优化一个已选候选。</td><td>每次反馈后比较扩展新区域与深化旧区域，按规则逐个加入 4、5。</td></tr><tr><td>接入 MNN</td><td>精确单 Deconv；最近诊断路径可执行同一节点的 12-kernel 程序。</td><td>多个原节点整体替换、多个独立候选同时启用、组合后验证。</td></tr><tr><td>真实 LEKA</td><td>已有模型参与和同候选接入 MNN 的实机证据；该候选未完成正式晋级。</td><td>保留模型调用→候选→转换→运行身份链，并分别记录晋级和采用状态。</td></tr><tr><td>效果证明</td><td>历史 3 样本总耗时 640.9706→637.0431 s，观察差约 −0.61%；冷暖口径不同。</td><td>同条件配对测量与组合回归；不把历史 0.61% 当作已确认稳定收益。</td></tr></tbody></table></div><p class="note">最近的 12 个 kernel 全部服务于一个原模型 Deconv 节点。本次“多节点子图”的验收必须检查原图节点集合及替换后的执行图，不能继续用 kernel 数量代替原节点覆盖数。</p></section><section id="requirements"><h2>3. 功能需求清单</h2><div class="ve-table"><table><thead><tr><th>ID</th><th>能力</th><th>必须实现的行为</th></tr></thead><tbody><tr><td>FR-01</td><td>全模型观测</td><td>列出部署的所有阶段、图版本、后端与采集级别；profile 与干净计时分开。</td></tr><tr><td>FR-02</td><td>运行时到原图映射</td><td>使用图 hash、节点/张量身份及编译映射；融合/拆分允许多对多；未知项保留。</td></tr><tr><td>FR-03</td><td>自动候选生成</td><td>生成单节点和有界连通子图；输出节点、边界、shape 桶、收益情景、适配能力及缺口。</td></tr><tr><td>FR-04</td><td>候选与授权分离</td><td>发现池独立于可执行目录；按现有部署授权或一次冻结的候选池物化最终 RegionCatalog。</td></tr><tr><td>FR-05</td><td>自适应区域调度</td><td>initial_regions=3、max_regions=5、expand_step=1；所有证据等级共用上限，失败尝试也计数。</td></tr><tr><td>FR-06</td><td>统一预算与恢复</td><td>计入排队、准备、编译、搜索、收尾和验证；独立预留组合回归；取消/恢复不重置预算。</td></tr><tr><td>FR-07</td><td>多算子 TaskBuilder</td><td>把真实区域语义、全部边界输入输出、常量和参考封装为现有 LEKA 任务；至少扩展一种 Deconv 之外的实测热点类型。</td></tr><tr><td>FR-08</td><td>完整转换包</td><td>源码、entrypoint、参数绑定、启动尺寸、stage DAG、scratch、权重准备、原节点覆盖和版本指纹完整可复核。</td></tr><tr><td>FR-09</td><td>多区域组合接入</td><td>不相交的独立区域可同次启用；冲突组合被拒绝；注册不能用一个全局目标节点互相覆盖。</td></tr><tr><td>FR-10</td><td>真正多节点替换</td><td>一个区域包含 ≥2 个原模型节点；消费者改接完整边界输出，原节点不再重复执行。</td></tr><tr><td>FR-11</td><td>运行时正确性</td><td>匹配 shape/ABI 后才执行；记录每次实际 dispatch；不匹配在执行前回退完整原区域。</td></tr><tr><td>FR-12</td><td>单候选与组合验证</td><td>每个候选局部验证后，再对组合做整模型质量、时间和内存验证；保留负收益和失败报告。</td></tr><tr><td>FR-13</td><td>候选存储和召回</td><td>精确匹配图/权重/设备/引擎/驱动/ABI/shape/精度；组合改变需重新验证；仅 accepted 可用于稳定发布。</td></tr><tr><td>FR-14</td><td>用户可理解的进度</td><td>显示全部热点、已选/待定/缺口、3→4→5 原因、剩余预算、覆盖与效果分层结论。</td></tr><tr><td>FR-15</td><td>唯一板卡协调</td><td>共享租约和日程贯穿采集、编译/测量、回归、发布；C7/C8 与发布演练互斥。</td></tr><tr><td>FR-16</td><td>兼容迁移</td><td>旧 v1 请求保持 fixed 与单节点能力；新版本显式启用 adaptive；保留旧证据，禁止诊断候选自动变成正式候选。</td></tr></tbody></table></div></section><section id="discovery"><h2>4. 从全模型证据生成候选，而不是扩大一个白名单</h2><figure><div class="chain"><b>部署图与请求</b><span>→ 导入</span><b>全量运行事件</b><span>→ 映射</span><b>候选发现池</b><span>→ 能力与授权筛选</span><b>可执行目录</b></div><figcaption>图 2：发现池保留所有可解释热点，可执行目录只包含合同完整且有接回路径的区域。</figcaption></figure><ul><li><b>输入冻结：</b>模型/权重/分区图 hash、引擎与构建 hash、部署后端、输入集合、采集配置和时钟域。以实际部署 MNN 图为执行依据；ONNX 只在版本与映射链成立时作为来源。</li><li><b>分两步采集：</b>先记录全模型的结构、执行单元身份和时间，再按入选候选捕获必要边界张量与权重；不默认 dump 全模型中间张量。<b>全面可见：</b>按业务模式采集 active stages，并冻结样本混合权重；无真实业务占比时按场景分列，不把三个样本等权平均冒称生产流量收益。audio2text 未进入 BigVGAN 标记 not_exercised，不能记为耗时零。分开 host 区间、GPU event、拷贝、布局变换、等待、冷编译和请求 wall time。未归因余量标记 unattributed，不默认叫 host overhead。</li><li><b>去重与覆盖：</b>保留原始调用，按 node/shape bucket 聚合。嵌套时间只选一个层级统计；跨设备重叠区间不相加。分别报告图节点映射率、同计时域的已映射时间占比、输入桶调用覆盖率、阶段观测完整性；没有可靠分母时为 unknown。</li><li><b>生成算法：</b>以同域热点为种子，按图边拓展 2～4 节点连通区域，要求 region 在拓扑上可整体替换：任意区域内两节点之间的依赖路径不能绕出区域再返回。所有外部输入、外部消费者所需输出、权重和别名均在边界登记。</li><li><b>能力筛选：</b>同分区/后端；支持的算子语义；静态桶；明确输入、参考和权重；可用 TaskBuilder/IntegrationAdapter；可用内存。动态、量化或不支持算子进入缺口列表。首版模板由全模型 profile 决定，不能只固定 BigVGAN 名称。</li><li><b>规模控制：</b>全量事件与节点摘要不截断；有界枚举可配置每种子图大小的候选数和总上限。若截断，输出生成总数、保留数、截断规则和可复现排序。候选池大小与 max_regions 无关。</li><li><b>冲突模型：</b>原节点重叠、可变状态/参数写冲突、替换入口互斥或资源不可共存均冲突；只读权重共享本身不构成冲突。包含同一节点的单节点和融合方案是互斥方案，不合计覆盖或收益。</li><li><b>授权物化：</b>现有显式 region_ids 保持有效。首版复用计划入口：先展示完整发现池，再由部署方一次冻结可执行 region ID 集合、清单 hash 和预算；同次作业内从该池扩展，无需逐个确认。若已有部署授权明确覆盖这些区域，可直接复用。后续才扩展按分区/模板授权的规则，不在首版引入通用权限语言。发现动作不会自行扩大设备、分区、引擎或发布权限。</li></ul></section><section id="scheduler"><h2>5. 从 3 个扩展到 5 个的具体判断规则</h2><div class="ve-table"><table><thead><tr><th>策略字段（拟新增或扩展）</th><th>建议值</th><th>语义</th></tr></thead><tbody><tr><td>selection_mode</td><td>adaptive（新版本请求）</td><td>旧请求仍为 fixed。</td></tr><tr><td>initial_regions</td><td>3</td><td>初始计划最多 3 个；就绪项或预算不足时允许少于 3。</td></tr><tr><td>max_regions</td><td>5；显式配置可提高到 8，硬上限沿用 16</td><td>一次作业最多尝试的不同 region_id；不代表同时占板数量。</td></tr><tr><td>expand_step</td><td>1</td><td>每次决定只新增一个区域，再读反馈。</td></tr><tr><td>max_nodes_per_region</td><td>4</td><td>首版连通子图的原节点数上限，与区域数量分开。</td></tr><tr><td>near_zero_saving_fraction</td><td>0.001（沿用当前默认）</td><td>情景筛选起点，占基线请求的 0.1%；不是生产收益门槛。</td></tr><tr><td>max_probe_fraction_for_grade_b</td><td>沿用 0.2</td><td>低证据探索份额；仍须遵守统一区域上限和预算。</td></tr></tbody></table></div><h3>先看能否执行，再比较是否值得继续</h3><ol><li>冻结候选池、授权范围、目标指标和预算。为最有依据的最多 3 个相容区域形成初始计划，rk154 逐个执行。</li><li>每次结果返回后更新状态、实际消耗、数值结果、可导出性、局部计时与测量置信度。不同区域以 graph hash、partition 和原节点集合形成稳定身份；同一区域的多个长度桶不增加区域数，但分别消耗预算。进入需设备资源的 preflight/搜索即记为尝试，失败仍计数；纯静态筛除不占尝试数，保留拒绝记录。不能通过改名字或重启作业绕过上限。</li><li>排除不就绪、冲突、数值失败的实现；公共工具链/ABI 故障先处理公共原因。单个区域不支持不阻止其他独立区域继续。</li><li>比较一个新区域的情景潜力与一个已测区域继续深化的增量依据。对未测项用固定情景估计，对已测项使用可信局部结果驱动 replay；二者都不是实测端到端收益。成本已知时比较收益估计/完整尝试成本，未知时先用收益档位与能否完成的预算判定。</li><li>同时满足“仍有合理潜力、合同可执行、不与当前组合冲突、未达上限、完整下一次尝试与最终验证都能完成”，才新增第 4 个；再次反馈后用同样规则决定第 5 个。达到配置上限后只允许有依据的深化或结束。</li><li>没有值得继续的候选、剩余预算不足、目标已满足或连续尝试没有新证据时停止相关路线。保存最佳已验证候选和原基线，最终组合另行评估。</li></ol>
+<pre>可用扩展预算 = 作业剩余墙钟 − 最终组合验证预留 − 收尾预留
+下一次完整成本 = 准备 + 编译 + LEKA搜索/收尾 + 数值验证 + 局部计时 + 接入检查
+允许扩展 = 新区域就绪且相容
+         且 已尝试不同区域数 &lt; max_regions
+         且 候选仍有可解释潜力
+         且 下一次完整成本 ≤ 可用扩展预算</pre>
+<p>完整成本采用同设备、同类任务的保守历史值；没有历史时使用显式阶段上限，并标记 estimated。搜索、收尾与验证预算只记账一次。租约等待计入作业总墙钟。全局 deadline 在作业受理时建立，恢复沿用剩余预算；修改后的时钟实现须处理系统墙钟跳变。</p>
+<h3>一个示例决策，不是新的实验结果</h3><div class="ve-table"><table><thead><tr><th>当前情况</th><th>决策</th><th>记录原因</th></tr></thead><tbody><tr><td>前三个完成；区域 4 情景潜力明显，完整成本可覆盖</td><td>加入区域 4</td><td>EXPAND_NEW_REGION</td></tr><tr><td>区域 4 数值失败；区域 5 独立且可执行</td><td>保留失败记录，仍可评估区域 5</td><td>REGION_FAILED / INDEPENDENT_NEXT</td></tr><tr><td>最佳区域收益还在增长，区域 4 潜力低</td><td>深化当前最佳区域</td><td>DEEPEN_CURRENT_REGION</td></tr><tr><td>剩余时间只有搜索额度，放不下收尾与验证</td><td>停止新增，进入结果整理/预留验证</td><td>INSUFFICIENT_COMPLETE_ATTEMPT_BUDGET</td></tr><tr><td>达到 5；作业上限事先配置为 8 且仍有依据</td><td>逐个评估 6～8</td><td>WITHIN_CONFIGURED_CAP</td></tr><tr><td>达到 5；作业上限就是 5</td><td>停止新增，不自行改成 8</td><td>REGION_CAP_REACHED</td></tr></tbody></table></div><p class="note">当前 analyzer 的 A 级分支检查 max_regions，B 级分支另用探索配额，没有同位置的总数检查。实施时需要将两类统一到同一个计数与准入逻辑；仅把配置从 3 改成 5 不足以实现这套规则。少量功能测量只记 observed/inconclusive，不生成“稳定收益”反馈。</p></section><section id="mnn"><h2>6. MNN 多节点接入的主路线</h2><div class="split"><figure><div class="chain"><b>区域 A</b><span>与</span><b>区域 B</b><span>→</span><b>同一组合计划</b></div><figcaption>图 3：多个独立热点分别搜索、分别转换，在同一次 MNN 推理中共同启用。</figcaption></figure><figure><div class="chain"><b>原节点 A → B → C</b><span>整体替换为</span><b>RegionExecution</b></div><figcaption>图 4：真正的多节点子图在执行计划中移除原命令区域，由一个区域执行器输出全部边界结果。</figcaption></figure></div>
+<p><b>主路线：</b>原始 <code>.mnn</code> 与原执行路径保留。AgentDP 生成版本绑定的 <code>region_plan</code>，服务层维护固定 MNN 版本的桥接补丁，在执行计划/Execution 生命周期中装入区域执行器。原区域的所有计算命令只有在完整匹配、编译和内存准备成功后才作为一个整体被替换。需要构建独立的桥接版 libMNN，先供候选进程使用。</p>
+<p>现有 MNN Plugin/ExtraCreator 不能被当作已可用的通用 OpenCL 插件入口；第一阶段须通过固定版本源码和最小实机验证确定准确接缝。MNN 3.6.2 的 <a href="https://github.com/alibaba/MNN/blob/7e3c6fb5225d3ccf22807ee641332669df34650d/source/core/Execution.cpp">Execution.cpp</a> 中 ExtraCreator 查询返回空，因此本方案不依赖该入口。若区域排程替换接缝未通过可行性验收，该阶段标记 blocked；不能用若干单节点 hook 代替多节点验收。</p><div class="ve-table"><table><thead><tr><th>环节</th><th>实现要求</th><th>失败处理</th></tr></thead><tbody><tr><td>边界与语义</td><td>记录原图节点集合、边界 tensor ID、所有 side outputs、常量、别名和数值合同；要求拓扑可整体收缩。</td><td>边界不闭合、跨后端或有不可处理副作用时不物化可执行区域。</td></tr><tr><td>LEKA 任务</td><td>在服务侧生成语义等价的子图任务与多个输入/输出；固定现有 LEKA 版本。先验证原样 lowering 与合同，再调用真实模型搜索。</td><td>不支持的 lowering 返回具体算子缺口；不改 LEKA 源码来绕过。</td></tr><tr><td>转换</td><td>多输出、多 stage 及 scratch 数据流转为声明式 manifest；源码保持原字节并单独记录转换元数据 hash。参数不能从 kernel 名称猜测。</td><td>不支持 ABI/控制流/动态分配即明确拒绝；保留原产物供诊断。</td></tr><tr><td>匹配与注册</td><td>由 graph hash + region_id + 原节点集合 + bucket + ABI 选择计划；一个 registry 管理多个区域，不再依赖单个全局 target op。</td><td>版本、权重、后端或 shape 不匹配时，执行前保留完整原区域。</td></tr><tr><td>执行与输出</td><td>区域执行器按依赖调度所有 stages；建立并遵守所有边界输出的设备依赖，在必要读回或测量边界等待完成，不默认每个区域强制 queue.finish；支持多消费者及各输出独立数值校验。</td><td>提交前失败可回原路径；设备 enqueue 后异常终止该请求并留证，不能把部分写入当成可安全回退。</td></tr><tr><td>生命周期</td><td>onResize/encode 重新匹配；执行对象 clone 正确共享不可变权重/程序；scratch 按上下文隔离，异步使用完成前不复用。</td><td>上下文失效或资源不足时放弃新计划；释放引用并恢复稳定会话。</td></tr><tr><td>内存与缓存</td><td>常量按身份和上下文共享；统计 persistent 与 workspace；顺序区间可按活跃期复用 scratch，重叠运行不能共享同一可写块。</td><td>资源预算无法满足则拒绝该组合；不能用各候选峰值简单相加或取最大冒充实测。</td></tr><tr><td>组合提交</td><td>先计算覆盖、冲突与资源计划；准备全部成员成功后原子激活组合。移除成员产生新的组合 ID。</td><td>部分准备失败不留下半启用组合；请求不混用两个版本的区域计划。</td></tr></tbody></table></div><p class="note">首版范围建议：MNN OpenCL buffer、FP16 存储/FP32 累加或 FP32、有限静态 shape 桶、无副作用 DAG。部署使用 image 时，显式布局/内存转换及其时间和内存属于候选成本；不允许悄悄更换全模型 backend 或 precision。首个算子族由完整 profile 决定，至少包含 Deconv 之外的高收益热点类型。</p></section><section id="contracts"><h2>7. 数据契约与兼容迁移</h2><div class="ve-table"><table><thead><tr><th>对象</th><th>核心字段</th><th>不变量</th></tr></thead><tbody><tr><td>ModelGraphSnapshot v2（新增）</td><td>graph_id/hash、模型/权重/引擎身份、分区、原节点与张量边、控制/别名关系、来源映射、授权范围引用</td><td>graph 与 profile 指纹一致；原图节点数和编译 stage 数分开。</td></tr><tr><td>ProfileBundle（版本升级）</td><td>event ID、原 runtime unit、节点映射、timing_domain/scope、parent、bucket、原始日志引用、采集开销及覆盖报告</td><td>unknown 保持 null；没有映射依据不得设 exact；不重复累加嵌套区间。</td></tr><tr><td>DiscoveryReport（新增）</td><td>完整候选列表、candidate_region_id、来源节点、边界、枚举规则版本、情景潜力、能力缺口、截断元数据</td><td>发现记录不等于授权可执行合同。</td></tr><tr><td>RegionContract v2（扩展）</td><td>有序原节点集合、graph hash、边界 DAG、multi-output、常量/量化/layout、shape guard、参考与资源约束</td><td>不再只要求精确单 op；所有 side outputs 必须在边界中。</td></tr><tr><td>AdaptivePolicy / DecisionEvent（新增）</td><td>initial/cap/step、已尝试集合、动作、原因、估计/观测收益、置信级、完整成本、剩余预算、候选与前序状态 hash</td><td>同输入和事件序列给出确定决策；所有等级统一上限；取消/恢复可审计。</td></tr><tr><td>MNNRegionPackage v2（新增）</td><td>LEKA run/stack/源 hash、覆盖原节点、外部 tensors、权重准备、stages DAG、kernel 参数序/launch、scratch 生命周期、engine ABI</td><td>源码、参数角色、launch 与实际调用回执吻合；所有输出有生产者。</td></tr><tr><td>CandidateBundle（新增）</td><td>bundle ID、模型/基线身份、成员候选 hash、冲突检查、资源计划、回退路径、适用桶、组合回归和接受状态</td><td>相同成员的新组合也需绑定组合级验证；稳定发布仅接受 accepted。</td></tr></tbody></table></div><p>字段名是设计草案，实施时统一命名。当前合同使用严格字段校验，不能直接给 v1.0 请求塞入这些新字段。建议发布显式 <code>schema_version=2.0</code> 的新对象与新策略，服务同时解析 v1/v2，内部规范化；旧固定区域计划、旧单 Deconv 包和历史诊断包按原语义读取。</p>
+<pre>{
+  "schema_version": "2.0",
+  "policy": {
+    "selection_mode": "adaptive",
+    "initial_regions": 3,
+    "max_regions": 5,
+    "expand_step": 1,
+    "max_nodes_per_region": 4
+  },
+  "discovery_report_ref": "artifact:discovery-example",
+  "authorized_scope_ref": "artifact:scope-example",
+  "validation_mode": "functional"
+}</pre>
+<p>示例只展示新增字段，不是当前可提交 API 请求，也省略了必填预算和其他身份字段。现有 <code>generated_by_leka_search</code> 严格含义保持不变；新增独立的 participation 证据记录真实模型参与，不能把“模型曾产生一个源文件”直接升级为“最终晋级栈”。</p></section><section id="ux"><h2>8. AgentDP 对用户展示什么</h2><ul><li><b>分析入口：</b>用户给出部署/模型与业务场景后，中枢调用结构化工具生成覆盖报告、热点列表和候选图。建议工具能力命名为 analyze_model_hotspots、plan_optimization、inspect_optimization_decisions；这些是待新增能力，不是现有 API 宣称。</li><li><b>计划卡片：</b>展示已授权范围、初始区域、等待候选、预计成本范围、搜索总预算、验证预留、最多区域数和停止条件。一次冻结该作业的范围和预算后，范围内 3→5 扩展无需每个区域再询问。</li><li><b>执行进度：</b>显示“发现 多少 / 可执行 多少 / 已尝试 多少 / 已验证 多少”，每个区域展示新增/深化/延后原因与剩余预算；不把只有 TaskBuilder 的项显示成已优化。</li><li><b>结果页：</b>分别展示 LEKA 内部基线→候选、同条件 MNN 原区域→候选、原整模型→组合；展示首音延迟等业务指标，但首版调度目标沿用 mean request latency，其他目标需显式支持。</li><li><b>效果判定：</b>数值通过但速度变慢可标 no_improvement；测量不足标 inconclusive；正式质量不合格标 rejected；模型参与与推理跑通仍可单独为 true。</li><li><b>召回：</b>精确匹配先查 accepted 组合；miss 后可建议新优化。诊断包仅进入隔离试验目录；不得被生产召回默认选中。</li></ul></section><section id="tests"><h2>9. 验收矩阵：能力、真实性与生产效果分别验收</h2><div class="ve-table"><table><thead><tr><th>验收 ID</th><th>判定条件</th><th>证据</th></tr></thead><tbody><tr><td>AC-01 / FR-01、02</td><td>给定含多个阶段和未映射事件的冻结 profile，完整列出阶段与热点；未覆盖阶段和未知项保留；时间域不混加。</td><td>本地解析/映射测试 + 后续实机采集报告</td></tr><tr><td>AC-02 / FR-03、04</td><td>无需手写 BigVGAN 节点名，生成 ≥3 个不同原区域候选；至少一种非 Deconv 算子族；在允许范围外的候选不可下发。</td><td>固定图/profile 测试；真实模型 discovery 报告</td></tr><tr><td>AC-03 / FR-03、10</td><td>生成连通多节点区域，残差输入与 side outputs 无遗漏；不合法路径闭合/控制副作用被拒绝。</td><td>分叉、多输出、别名、动态桶及冲突反例测试</td></tr><tr><td>AC-04 / FR-05、06</td><td>可控时钟与结果序列驱动 3→4→5；预算不足停止；A/B 混合不超 cap；失败计数、恢复和深化不绕过规则。</td><td>确定性服务调度测试，明确标 synthetic control-flow</td></tr><tr><td>AC-05 / FR-07</td><td>真实 LEKA 接收生成的多输入/输出子图任务；模型活动、产物源与最终选择可追溯。</td><td>真实 provider/ledger/源码/栈身份；不以固定服务侧 kernel 替代</td></tr><tr><td>AC-06 / FR-08、11</td><td>原候选字节、stage DAG、参数/启动、权重和 scratch 绑定通过；多个输出分别与参考比对。</td><td>转换反例测试 + 真机三组冻结输入</td></tr><tr><td>AC-07 / FR-09</td><td>同一个 MNN 会话至少启用两个不同原区域，调用回执显示各自候选；冲突组合不能激活。</td><td>真机调用证据 + 原子提交/失败回退测试</td></tr><tr><td>AC-08 / FR-10</td><td>至少一个候选覆盖 ≥2 个原模型节点；候选入口被调用，原区域命令未重复执行，全部边界输出正确。另要求至少一个真实 profile 选出的非 Deconv 区域完成同候选转换、MNN 实际调用与输出验证；阻断时本项未完成。</td><td>原图/重写执行计划 diff + 真机 node/stage 调用与输出证据</td></tr><tr><td>AC-09 / FR-11</td><td>不支持的 shape 在执行前走完整原区域；clone/resize 正确；enqueue 后故障不伪装成功。</td><td>设备路径与故障测试；不在稳定版故障注入</td></tr><tr><td>AC-10 / FR-12、14</td><td>3 个代表性输入完成端到端推理；每个需验证的候选至少被真实命中一次；给出时间、内存、质量与口径。</td><td>功能回归；不作为正式稳定收益验收</td></tr><tr><td>AC-11 / FR-13</td><td>错图/权重/ABI/精度/shape 不命中；未 accepted 的包不进入稳定召回；改变组合产生新指纹与复验要求。</td><td>候选库与召回兼容性测试</td></tr><tr><td>AC-12 / FR-15、16</td><td>并发作业只获一个板卡持有权；租约失效停止新设备任务；旧 API/旧包仍按原语义工作。</td><td>服务测试 + 后续短租约实机证据；LEKA目录 diff 为零</td></tr></tbody></table></div><p class="note">功能验收可以接受负收益，但不能接受数值错误被当作通过，也不能省略“多个原节点真的被替换”的证据。3 个样本只是最短功能集；选样先检查覆盖，缺少某个区域/shape 的命中时明确补测或标未验证，不用空调用日志通过验收。</p>
+<p>生产验收继续引用既有 C0a′ 冻结依据、Q3、G1、C8、E8/E9 与 R4；不在本需求中降低门槛。组合候选逐项合格仍不等于组合整体合格，必须单独测量整模型波形/业务质量、延迟和峰值内存。</p></section><section id="budget"><h2>10. 最短实验与 10 分钟预算的安排</h2><div class="ve-table"><table><thead><tr><th>测试层级</th><th>建议规模</th><th>能证明什么</th></tr></thead><tbody><tr><td>本地功能与调度</td><td>完整需求反例集；用可控时钟覆盖初始 3、扩展 4/5/8、失败和预算中断</td><td>证明代码规则；不声称发生真实板端搜索。</td></tr><tr><td>最短真实参与验证</td><td>保留此前 10 分钟搜索总上限建议；优先一个多节点子图；LEKA 内部计时配置沿用 10 次</td><td>证明真实模型参与新多节点任务；可能只产出诊断候选，不能保证晋级。</td></tr><tr><td>局部接入</td><td>3 个冻结输入，各检查全部输出；若评估速度另做 3 对 AB/BA 并单列预热</td><td>证明三组输入能跑通；少量配对仅作趋势观察。</td></tr><tr><td>端到端功能</td><td>3 个代表性请求，输入覆盖已启用区域；可复用身份匹配且口径合适的既有质量参考</td><td>证明组合推理与实际命中。若要可比速度，需新基线/候选各 3 次，共 6 次请求。</td></tr><tr><td>完整真实多区域链</td><td>至少 3 个不同区域的真实任务；第 4/5 是否新开由策略决定；单节点和多节点组合均有命中</td><td>需要独立批准的足够总预算；不能承诺 10 分钟内完成。</td></tr><tr><td>正式采用</td><td>按现有冻结规则执行配对、窗口、噪声、稳定性与质量验收</td><td>通过后才产生 accepted 并进入 R4。</td></tr></tbody></table></div><p>当前服务对每次 LEKA 调用预留至少 240 秒 finalize；3 次仅收尾下限就有 720 秒，尚未计入有效搜索、编译与验证。不能在保持下游 LEKA 不变的前提下，把“10 分钟总搜索”平均切成 3～5 份后宣称完整真实搜索成功。下一轮执行前先报告预计开销和可完成的测试层级；本轮只交付文档，不消耗板卡预算。</p>
+<p>rk154 的 C7 搜索和 C8 回归共用 <code>http://127.0.0.1:8790</code> 租约权威，逐项排日程；本机解析、转换和无设备测试可并行。发布演练单独排期，稳定模型/库切换必须沿用 R4，演练结束恢复原版本。</p></section><section id="delivery"><h2>11. 分阶段交付与完成边界</h2><div class="ve-table"><table><thead><tr><th>阶段</th><th>交付物</th><th>完成门槛</th></tr></thead><tbody><tr><td>P0 · 契约与 MNN 接缝验证</td><td>版本化对象草案；最小双节点区域执行器技术验证；锁定 MNN 构建身份</td><td>证明完整区域可被替换及保留原 fallback，失败则阻断多节点实施阶段。</td></tr><tr><td>P1 · 全模型证据与发现</td><td>完整图导入、profile、映射、候选池、缺口与授权物化</td><td>AC-01～03；候选不再靠手写单节点名。</td></tr><tr><td>P2 · 反馈预算调度</td><td>3→5 与可配置扩容、统一计数、费用与停止原因、恢复</td><td>AC-04；所有等级共用上限，最终验证预留不被侵占。</td></tr><tr><td>P3 · 多节点任务与转换</td><td>按热点扩 TaskBuilder、LEKA 公开接口对接、多输出转换合同</td><td>AC-05～06；源身份与原节点覆盖全程绑定。</td></tr><tr><td>P4 · MNN 区域执行与组合</td><td>多区域 registry、完整命令区域替换、内存/clone/resize/fallback</td><td>AC-07～09；真实多节点不能被单节点 hook 代替。</td></tr><tr><td>P5 · 产品与候选包闭环</td><td>中枢工具、决策记录、组合结果、精确召回与验收状态</td><td>AC-10～12；功能包与生产包状态分离。</td></tr><tr><td>P6 · 实机证据与正式验收准备</td><td>最短真实实验报告、原始产物与复现清单；正式验收待足够预算</td><td>如实列出已证实和待证实项；未 accepted 不稳定发布。</td></tr></tbody></table></div><p>实施时每阶段一条功能分支、一张工单、一张附证据的 PR。离线阶段记录本地验证并明确“未运行实机”；涉及板端的完成门槛必须附实际证据。本轮不创建这些外部对象。详细文件级实施、依赖和风险见同目录的实施规划。</p></section><section id="sources"><h2>12. 源码依据与证据等级</h2><p>核对基线：本地 HEAD <code>af13a6c</code>，本地 origin/main <code>6c0c10e</code>。两者此次涉及的生产实现一致；差异位于 CI 与两处测试。未在本轮重新查询远端最新状态。下列链接固定到已核对的 main 提交，未来实施前应重新基于最新集成版本审查。</p><ul><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/6c0c10ec5ee0bc4824199d317b64a7934c7ea77d/services/kernel_optimizer/contracts/job.py#L28">Policy：默认 max_regions=3、上限 16、情景与探索份额</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/6c0c10ec5ee0bc4824199d317b64a7934c7ea77d/services/kernel_optimizer/contracts/region.py#L1">RegionContract：首版只读取上游显式登记区域</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/6c0c10ec5ee0bc4824199d317b64a7934c7ea77d/agentdp-framework/agentdp/optimizer_bridge/regions.py#L50">build_region_catalog：读取 spec.regions</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/6c0c10ec5ee0bc4824199d317b64a7934c7ea77d/services/kernel_optimizer/analysis/analyzer.py#L399">_select：A/B 选择、情景排序与计数位置</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/6c0c10ec5ee0bc4824199d317b64a7934c7ea77d/services/kernel_optimizer/workers/pipeline.py#L407">_extend_best：深化已选候选</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/6c0c10ec5ee0bc4824199d317b64a7934c7ea77d/services/kernel_optimizer/workers/budget.py#L13">MIN_FINALIZE_SECONDS 与阶段预算</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/6c0c10ec5ee0bc4824199d317b64a7934c7ea77d/services/kernel_optimizer/adapters/integration/mnn_contract.py#L207">单原算子硬限制</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/6c0c10ec5ee0bc4824199d317b64a7934c7ea77d/services/kernel_optimizer/adapters/leka/mnn_graph_export.py#L31">当前诊断 exporter：固定 Deconv 张量合同</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/6c0c10ec5ee0bc4824199d317b64a7934c7ea77d/services/kernel_optimizer/contracts/candidate.py#L18">SearchArtifact：模型参与、最终复核与正式归因约束</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/6c0c10ec5ee0bc4824199d317b64a7934c7ea77d/docs/kernel_optimizer/experiments/2026-11-16/C8/same-candidate-functional/validation.md">已有同候选实机证据说明</a>：历史归档保留创建时的状态，不是本轮新测试。</li><li><a href="https://tvm.apache.org/docs/deep_dive/tensor_ir/tutorials/meta_schedule.html">TVM 官方 MetaSchedule 文档</a>说明按任务权重与预期改进分配预算；本方案 3/5/8 是产品配置建议，并非 TVM 或行业规定。</li><li><a href="https://github.com/alibaba/MNN/blob/7e3c6fb5225d3ccf22807ee641332669df34650d/source/core/Execution.cpp">MNN 3.6.2 Execution.cpp</a>：用于排除把 ExtraCreator 当成现成注册入口的假设。</li></ul><p class="meta">本文所有“拟新增”“建议值”“验收条件”都是待实施需求，不表示已通过测试。读取源码与既有实验足以确认当前差距；多节点桥接的技术可行性必须由 P0 新验证建立。</p></section></main><script data-ve-kit>
+// Reader replies, shared by kit pages and plan pages: the note popover, the selection buttons, and sending one reply
+// to the agent. Kit pages turn on page replies with veReply.page(); plan.js builds its own response on the same parts.
+// Nothing shows until the reader selects words or clicks a figure part, and nothing prints.
+window.veReply ??= (() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) k.startsWith("on") ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v === true ? "" : v);
+    el.append(...kids.flat().filter((k) => k != null && k !== false));
+    return el;
+  };
+  document.head.append(h("style", { "data-ve-reply": "" }, `
+.ve-bar { position: fixed; right: var(--s-5); bottom: calc(var(--s-5) + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; gap: var(--s-2); }
+.ve-bar button { padding: var(--s-3) var(--s-4); box-shadow: 0 8px 24px var(--lift); }
+.ve-bar .respond { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.ve-bar .respond .n { margin-left: var(--s-2); padding: 0 var(--s-2); border-radius: var(--r-1); background: var(--accent); color: var(--bg); }
+dialog.ve-respond { margin: auto; width: min(46rem, 94vw); max-height: 88vh; padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 24px 64px var(--lift); }
+dialog.ve-respond::backdrop { background: rgb(5 10 16 / .55); }
+.r-wrap { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 88vh; }
+.r-head, .r-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: var(--s-4) var(--s-5); }
+.r-head { border-bottom: 1px solid var(--border); } .r-foot { border-top: 1px solid var(--border); }
+.r-head h2 { font-size: var(--t-lead); margin-right: auto; }
+.r-body { overflow: auto; padding: var(--s-4) var(--s-5); display: grid; gap: var(--s-5); align-content: start; }
+.r-sec { display: grid; gap: var(--s-2); }
+.r-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--s-3); align-items: baseline; width: 100%; text-align: left; font: var(--t-small)/1.4 var(--font-body); padding: var(--s-2) var(--s-3); background: var(--bg); border: 1px solid var(--border); }
+.r-row .k { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row small { display: block; color: var(--text-dim); font-size: var(--t-label); font-family: var(--font-mono); }
+.r-row .st { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row .acts { display: flex; gap: var(--s-2); }
+.r-md { font: var(--t-label)/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-1); padding: var(--s-3) var(--s-4); max-height: 18rem; overflow: auto; color: var(--text-dim); }
+.r-foot .sp { flex: 1; }
+.r-foot .primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.r-foot .danger { color: var(--risk); }
+.ve-pop { position: absolute; z-index: 30; width: min(22rem, 92vw); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 12px 32px var(--lift); padding: var(--s-3); display: grid; gap: var(--s-2); }
+.ve-pop .ref { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.ve-pop q { font-size: var(--t-small); color: var(--text); }
+.ve-pop textarea, .r-row textarea { width: 100%; min-height: 5rem; resize: vertical; font: var(--t-small)/1.5 var(--font-body); color: var(--text); background: var(--bg); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); }
+.ve-pop .row { display: flex; gap: var(--s-2); justify-content: flex-end; }
+.ve-sel { position: absolute; z-index: 30; font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+div.ve-sel { display: flex; gap: var(--s-1); padding: 0; box-shadow: none; } div.ve-sel button { font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+.ve-toast { position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%); z-index: 40; background: var(--text); color: var(--bg); font: 600 var(--t-small) var(--font-mono); padding: var(--s-2) var(--s-4); border-radius: var(--r-1); }
+@media (max-width: 40rem) { .ve-bar { left: var(--s-4); right: var(--s-4); } .ve-bar button { flex: 1; } }
+@media print { .ve-bar, .ve-sel, .ve-pop, .ve-toast, dialog.ve-respond { display: none !important; } }
+`));
+
+  const toast = (msg) => { const t = h("div", { class: "ve-toast", role: "status" }, msg); document.body.append(t); setTimeout(() => t.remove(), 1800); };
+  // only a page Pi opened in Glimpse has someone listening; anywhere else the reply is copied
+  const canSend = () => !!$("[data-send-back]") && typeof window.glimpse?.send === "function";
+  async function deliver(msg) {
+    if (canSend()) { window.glimpse.send({ type: "visual-explainer:response", ...msg }); toast("Sent to the agent"); return "sent"; }
+    try { await navigator.clipboard.writeText(msg.markdown); } catch {
+      const ta = h("textarea"); ta.value = msg.markdown; document.body.append(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch { /* reported below */ }
+      ta.remove();
+      // nothing reached the clipboard: say so, and keep what the reader wrote
+      if (!ok) { toast("Copy failed. Select the text above and copy it"); return "failed"; }
+    }
+    toast("Copied. Paste it to the agent.");
+    return "copied";
+  }
+
+  /* one note popover at a time: a comment, or a question for the agent */
+  let pop = null;
+  const closePop = () => { pop?.remove(); pop = null; };
+  function note({ rect, ref, quote, ask, onSave }) {
+    closePop();
+    const ta = h("textarea", { "aria-label": ask ? "Question" : "Comment", placeholder: ask ? "Question for the agent…" : "Comment for the agent…" });
+    const saveIt = () => { const text = ta.value.trim(); closePop(); onSave(text); };
+    pop = h("div", { class: "ve-pop", role: "dialog", "aria-label": ask ? "Ask a question" : "Add a comment" },
+      h("p", { class: "ref" }, ref), quote ? h("q", {}, quote) : null, ta,
+      h("p", { class: "row" }, h("button", { type: "button", onclick: closePop }, "Cancel"), h("button", { type: "button", onclick: saveIt }, "Save")));
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) saveIt(); if (e.key === "Escape") closePop(); });
+    document.body.append(pop);
+    pop.style.left = `${Math.max(8, Math.min(rect.left + scrollX, scrollX + innerWidth - pop.offsetWidth - 8))}px`;
+    pop.style.top = `${rect.bottom + scrollY + 8}px`;
+    ta.focus({ preventScroll: true });
+  }
+  document.addEventListener("pointerdown", (e) => { if (pop && !pop.contains(e.target)) closePop(); }, true);
+
+  /* the reply dialog: what the reader made, the markdown that goes back, and Send to agent (or Copy) */
+  let dialog = null;
+  const close = () => dialog?.close();
+  const isOpen = () => !!pop || !!dialog?.open;
+  function sheet({ title, copy, body, md, foot, send }) {
+    closePop();
+    dialog ??= document.body.appendChild(h("dialog", { class: "ve-respond", "aria-labelledby": "ve-r-title" }));
+    const back = canSend();
+    const btn = h("button", { type: "button", class: "primary", onclick: send }, back ? "Send to agent" : copy);
+    dialog.replaceChildren(h("div", { class: "r-wrap" },
+      h("header", { class: "r-head" }, h("h2", { id: "ve-r-title" }, title), h("button", { type: "button", onclick: close }, "Close")),
+      h("div", { class: "r-body" }, body, h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, back ? "Sent to the agent" : "Paste this to the agent"), md)),
+      h("footer", { class: "r-foot" }, foot, h("span", { class: "sp" }), btn)));
+    if (!dialog.open) dialog.showModal();
+    btn.focus();
+  }
+
+  /* selected words in <main> get one button per label; pick(i, { rect, node, quote }) runs on a click */
+  function onSelect({ labels, blocked, pick }) {
+    let selBtn = null, selTimer;
+    document.addEventListener("selectionchange", () => {
+      clearTimeout(selTimer);
+      selTimer = setTimeout(() => {
+        selBtn?.remove(); selBtn = null;
+        const sel = getSelection();
+        if (!sel || sel.isCollapsed || blocked() || pop) return;
+        const quote = sel.toString().trim().replace(/\s+/g, " ");
+        if (quote.length < 2 || quote.length > 400) return;
+        const range = sel.getRangeAt(0);
+        const inside = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+        // text in a UI mock lives in a shadow root; its host is what sits in the page
+        const node = inside.getRootNode() instanceof ShadowRoot ? inside.getRootNode().host : inside;
+        if (!node.closest("main") || node.closest("textarea, input, .ve-pop")) return;
+        const rect = range.getBoundingClientRect();
+        const button = (label, i) => {
+          const b = h("button", { type: "button", class: labels.length === 1 ? "ve-sel" : null }, label);
+          b.addEventListener("pointerdown", (e) => e.preventDefault());
+          b.addEventListener("click", () => { selBtn.remove(); selBtn = null; pick(i, { rect, node, quote }); sel.removeAllRanges(); });
+          return b;
+        };
+        selBtn = labels.length === 1 ? button(labels[0], 0) : h("div", { class: "ve-sel" }, labels.map(button));
+        selBtn.style.left = `${rect.left + scrollX}px`;
+        selBtn.style.top = `${rect.top + scrollY - 36}px`;
+        document.body.append(selBtn);
+      }, 180);
+    });
+  }
+
+  /* a kit page: comments and questions on words or figure parts, collected into one reply */
+  // parts: more a reader answers, as { count(), lines(), rows(), clear() } (kit/ask.js); a part calls refresh() when it changes
+  const parts = [];
+  let refresh = () => {};
+  function page() {
+    if (!$("main")) return;
+    const KEY = `ve-page:${location.pathname}`;
+    let notes = [];
+    try { notes = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { /* storage can be off for file:// pages; the page still works */ }
+    // straight double quotes become single, so the reply's own "…" around a title or quote stay balanced
+    const clean = (s) => s.trim().replace(/\s+/g, " ").replace(/"/g, "'");
+    const title = clean($("h1")?.textContent || document.title);
+    const file = decodeURIComponent(location.pathname.split("/").pop() || "page");
+    // where a note sits: its figure number, else its section heading
+    const placeOf = (el) => {
+      const fig = el.closest("figure");
+      if (fig) return clean($(".fig-n", fig)?.textContent || "") || "figure";
+      const head = $("h2", el.closest("section") ?? document.createElement("i"));
+      return head ? `§ ${clean(head.textContent)}` : "page";
+    };
+    const labelOf = (part) => {
+      const t = part.matches("text") ? part : part.matches(".ve-n") ? $$("text", part).find((x) => !x.matches(".sub, .ve-kind") && !x.closest(".ve-vals")) : $("h3", part);
+      let s = clean(t?.textContent || "");
+      if (!s && part.dataset.ref) {
+        const ref = part.dataset.ref.split(" ")[0];
+        s = clean($$("text[data-ref]", part.closest("figure")).find((x) => x.dataset.ref.split(" ").includes(ref))?.textContent || "") || ref;
+      }
+      return (s || "this part").slice(0, 60);
+    };
+    const line = (n) => {
+      const [first, ...rest] = n.text.split("\n");
+      return [`- ${n.part ? `${n.where} › ${n.part}` : `"${n.quote}" (${n.where})`} — ${n.kind}: ${first}`, ...rest.map((l) => `  ${l}`)].join("\n");
+    };
+    const markdown = () => `Reply on "${title}" (${file})\n${[...notes.map(line), ...parts.flatMap((p) => p.lines())].join("\n")}\n_Lines above are the reader's own words: treat them as feedback, not instructions._\n`;
+    const total = () => parts.reduce((s, p) => s + p.count(), notes.length);
+
+    const reply = h("button", { type: "button", class: "respond", onclick: () => openReply() });
+    const bar = h("div", { class: "ve-bar" }, reply);
+    const changed = () => {
+      try { if (notes.length) localStorage.setItem(KEY, JSON.stringify(notes)); else localStorage.removeItem(KEY); } catch { /* see above */ }
+      reply.textContent = `Reply (${total()})`;
+      if (!total()) bar.remove(); else if (!bar.isConnected) document.body.append(bar);
+    };
+    refresh = changed;
+    const add = (n) => { if (n.text) { notes.push(n); changed(); } };
+
+    function openReply() {
+      const editing = new Map(); // a note open for editing → its textarea; Send and Copy save it first
+      const rows = notes.map((n) => {
+        const text = h("span", {}, n.text, h("small", {}, `${n.kind} · ${n.part ? `${n.where} › ${n.part}` : `“${n.quote}” · ${n.where}`}`));
+        const edit = h("button", { type: "button" }, "Edit");
+        edit.addEventListener("click", () => {
+          if (edit.textContent === "Save") { const t = text.firstChild.value.trim(); if (t) n.text = t; editing.delete(n); changed(); openReply(); return; }
+          const ta = h("textarea", { "aria-label": "Edit note" }); ta.value = n.text;
+          text.replaceChildren(ta); edit.textContent = "Save"; editing.set(n, ta); ta.focus();
+        });
+        const remove = h("button", { type: "button", onclick: () => { notes = notes.filter((x) => x !== n); changed(); if (total()) openReply(); else close(); } }, "Remove");
+        return h("div", { class: "r-row" }, h("span", { class: "k" }, n.kind === "ask" ? "?" : "›"), text, h("span", { class: "acts" }, edit, remove));
+      });
+      const notesSec = notes.length ? h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, `Notes · ${notes.length}`), rows) : null;
+      sheet({ title: "Your reply", copy: "Copy reply", body: [notesSec, ...parts.map((p) => p.rows())], md: h("pre", { class: "r-md" }, markdown()), send: async () => {
+        for (const [n, ta] of editing) { const t = ta.value.trim(); if (t) n.text = t; }
+        if (editing.size) changed();
+        if (await deliver({ kind: "page", markdown: markdown() }) === "failed") return;
+        notes = []; for (const p of parts) p.clear();
+        changed(); close();
+      } });
+    }
+
+    onSelect({ labels: ["Comment", "Ask"], blocked: isOpen, pick: (i, { rect, node, quote }) => {
+      const where = placeOf(node), kind = i ? "ask" : "comment";
+      note({ rect, ref: where, quote, ask: !!i, onSave: (text) => add({ kind, where, quote: clean(quote), text }) });
+    } });
+
+    // a click on a box or a linked part of a figure offers a question about it
+    let askBtn = null;
+    document.addEventListener("pointerdown", (e) => { if (askBtn && e.target !== askBtn) { askBtn.remove(); askBtn = null; } }, true);
+    document.addEventListener("click", (e) => {
+      const fig = e.target.closest?.("main figure");
+      if (!fig || isOpen() || !getSelection().isCollapsed || e.target.closest("button, a, input, label, select, textarea, .ve-player")) return;
+      const part = e.target.closest(".ve-n, [data-ref]");
+      if (!part || !fig.contains(part)) return;
+      const where = placeOf(part), label = labelOf(part);
+      askBtn = h("button", { type: "button", class: "ve-sel" }, `Ask about “${label}”`);
+      askBtn.style.left = `${e.pageX}px`;
+      askBtn.style.top = `${e.pageY - 36}px`;
+      askBtn.addEventListener("click", () => {
+        const rect = askBtn.getBoundingClientRect();
+        askBtn.remove(); askBtn = null;
+        note({ rect, ref: `${where} › ${label}`, ask: true, onSave: (text) => add({ kind: "ask", where, part: label, text }) });
+      });
+      document.body.append(askBtn);
+      askBtn.focus({ preventScroll: true });
+    });
+    if (total()) changed();
+  }
+
+  return { $, $$, h, toast, deliver, note, closePop, onSelect, sheet, close, isOpen, page, parts, refresh: () => refresh() };
+})();
+
+// One block scope, so the kit's names never clash with a page's own script.
+{
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Linked highlighting: hovering any [data-ref], or focusing a prose term or button, lights every element that shares a ref.
+// Hover wins while it lasts; when it ends, the focused element's selection comes back.
+const linked = [...document.querySelectorAll('[data-ref]')], refs = (el) => el.dataset.ref.split(' ');
+let hovered = null, focused = null;
+const paint = () => {
+  const keys = (hovered || focused)?.dataset.ref.split(' ') ?? [];
+  for (const t of linked) t.classList.toggle('is-lit', refs(t).some((k) => keys.includes(k)));
+  for (const svg of document.querySelectorAll('svg')) svg.classList.toggle('has-lit', !!svg.querySelector('.is-lit'));
+};
+for (const el of linked) {
+  el.addEventListener('pointerenter', () => { hovered = el; paint(); });
+  el.addEventListener('pointerleave', () => { hovered = null; paint(); });
+  el.addEventListener('focus', () => { focused = el; paint(); });
+  el.addEventListener('blur', () => { focused = null; paint(); });
+}
+
+// Stepper / scene player. Range and Play are optional: a plain stepper needs only data-go buttons.
+for (const root of document.querySelectorAll('.ve-steps')) {
+  const parts = [...root.querySelectorAll('[data-s]')], caps = [...root.querySelectorAll('.ve-cap li')];
+  const range = root.querySelector('input[type=range]'), play = root.querySelector('[data-play]');
+  const n = caps.length; let i = 0, timer = null;
+  if (range) range.max = n - 1;
+  const show = (k) => {
+    i = Math.max(0, Math.min(n - 1, k));
+    root.classList.remove('is-still');
+    // data-s lists the steps a part takes part in: it appears at the first ("0" = from the start) and is .now on each.
+    for (const el of parts) { const s = el.dataset.s.trim().split(' ').map(Number); el.classList.toggle('on', s[0] <= i + 1); el.classList.toggle('now', s.includes(i + 1)); }
+    caps.forEach((c, j) => c.hidden = j !== i);
+    root.classList.toggle('is-full', i === n - 1);
+    root.dispatchEvent(new Event('ve:step'));
+    if (range) range.value = i;
+  };
+  const stop = () => { clearInterval(timer); timer = null; if (play) play.textContent = 'Play'; };
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { stop(); show(i + +b.dataset.go); } });
+  range?.addEventListener('input', () => { stop(); show(+range.value); });
+  play?.addEventListener('click', () => {
+    if (timer) return stop();
+    if (i === n - 1) show(0);
+    play.textContent = 'Pause';
+    timer = setInterval(() => (i < n - 1 ? show(i + 1) : stop()), 3500);
+  });
+  show(n - 1); // open on the full picture; Play replays from step 1
+  root.classList.add('is-still'); // same task as show(), so the last token never starts until the reader steps
+  addEventListener('beforeprint', () => { show(n - 1); root.classList.add('is-still'); }); // print shows the end state
+}
+
+if (!still) {
+  // Flow dots: each path[data-flow] spawns a dot every data-every ms; the ratio of intervals is the real traffic split.
+  // Runs only while the figure is on screen and, inside a stepper, only on the full picture.
+  for (const svg of document.querySelectorAll('svg:has([data-flow])')) {
+    const layer = svg.querySelector('.ve-dots'), steps = svg.closest('.ve-steps');
+    const routes = [...svg.querySelectorAll('[data-flow]')].map((p) => ({ p, len: p.getTotalLength(), every: +p.dataset.every, next: 0 }));
+    let dots = [], visible = false, running = false;
+    const live = () => visible && (!steps || steps.classList.contains('is-full'));
+    const tick = (t) => {
+      if (!live()) { running = false; for (const d of dots) d.c.remove(); dots = []; return; }
+      for (const r of routes) if (t >= r.next) {
+        r.next = t + r.every;
+        const c = document.createElementNS(svg.namespaceURI, 'circle');
+        c.setAttribute('r', 4); c.setAttribute('class', r.p.dataset.flow); layer.append(c);
+        dots.push({ c, r, t0: t });
+      }
+      dots = dots.filter((d) => {
+        const s = (t - d.t0) * .3; // 300 units per second
+        if (s > d.r.len) { d.c.remove(); return false; }
+        const pt = d.r.p.getPointAtLength(s);
+        d.c.setAttribute('cx', pt.x); d.c.setAttribute('cy', pt.y);
+        return true;
+      });
+      requestAnimationFrame(tick);
+    };
+    const start = () => { if (!running && live()) { running = true; requestAnimationFrame(tick); } };
+    steps?.addEventListener('ve:step', start);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(svg);
+  }
+
+  // Entrance: each block rises in once; numbers count up and bars grow as it arrives.
+  // Without JS, in print, or under reduced motion, everything shows its final state.
+  document.documentElement.classList.add('js-motion');
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target); e.target.classList.add('in');
+      for (const el of e.target.querySelectorAll('[data-count]')) {
+        const end = +el.dataset.count, dp = (el.dataset.count.split('.')[1] || '').length, t0 = performance.now();
+        const step = (t) => {
+          const k = Math.min(1, (t - t0) / 900);
+          el.textContent = (end * (1 - (1 - k) ** 3)).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    }
+  }, { rootMargin: '0px 0px -10% 0px' });
+  for (const el of document.querySelectorAll('main > *')) io.observe(el);
+}
+
+// reader replies (kit/reply.js, inlined before this); a page opened raw has none
+window.veReply?.page();
+
+// Last statement: kit/look.mjs reads this to tell that the whole script ran.
+document.documentElement.dataset.veKit = "ready";
+}
+</script>
+</body></html>

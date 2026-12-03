@@ -1,0 +1,1370 @@
+<!doctype html><html lang="zh-CN" data-register="instrument"><head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AgentDP 修复实验：3.6 真实接回与回传已跑通</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M18 40V24l14-8 14 8v16l-14 8-14-8Z' fill='none' stroke='%23fbbf24' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%2338bdf8'/%3E%3C/svg%3E"><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style data-ve-kit>
+/* visual-explainer kit. The renderer inlines this file at <link rel="stylesheet" data-ve-kit>.
+   Tokens sit in :where(), so a page's own :root rules (topic motif, a named palette) always win.
+   A page picks its register with <html data-register="instrument|blueprint|paper|editorial">; Instrument is the default. */
+
+/* scale, shared by every register */
+:where(:root) {
+  color-scheme: light dark;
+  --t-label: .75rem; --t-small: .875rem; --t-body: 1rem; --t-lead: 1.25rem; --t-h2: 1.625rem; --t-h1: clamp(2.25rem, 5.5vw, 4rem);
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4.5rem;
+  --r-1: 4px; --r-2: 10px;
+  --ease: cubic-bezier(.16,1,.3,1); --fast: 150ms; --med: 300ms; --slow: 500ms;
+}
+
+/* Instrument (default): Geist, near-black and amber; dark first */
+:where(:root) {
+  --bg: #0b0d0c; --surface: #121614; --border: #1f2522; --border-bright: #5e6662;
+  --text: #e6ebe8; --text-dim: #919d97; --accent: #f2a93b; --accent-dim: rgba(242,169,59,.14);
+  --ok: #6fcf97; --warn: #e8c547; --risk: #ef6f5c; --info: #6cb6e0;
+  --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  --font-body: 'Geist', 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-display: var(--font-body); --display-weight: 600;
+  --stage: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 13%, transparent) 1px, transparent 1.5px) 0 0 / 20px 20px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root) {
+    --bg: #f4f5f3; --surface: #ffffff; --border: #dfe3e0; --border-bright: #888e8b;
+    --text: #121614; --text-dim: #545e59; --accent: #955700; --accent-dim: rgba(149,87,0,.12);
+    --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890;
+    --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  }
+}
+
+/* Blueprint: IBM Plex, blue-black, a 24px line grid on the stage, r-1 everywhere; dark first */
+:where(:root[data-register="blueprint"]) {
+  --bg: #0d1520; --surface: #132031; --border: #22324a; --border-bright: #596b87;
+  --text: #e3ecf5; --text-dim: #92a6bb; --accent: #ffb547; --accent-dim: rgba(255,181,71,.14);
+  --ok: #6fd3a0; --warn: #e8d36a; --risk: #ff7b6b; --info: #7cc0f0;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --r-2: 4px;
+  --stage: linear-gradient(color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root[data-register="blueprint"]) {
+    --bg: #f2f6fa; --surface: #ffffff; --border: #d6e0ea; --border-bright: #818f9e;
+    --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --accent-dim: rgba(163,71,0,.12);
+    --ok: #1c7443; --warn: #776300; --risk: #b0341e; --info: #145f99;
+  }
+}
+
+/* Paper: Newsreader headings over Atkinson Hyperlegible, ink blue; light first */
+:where(:root[data-register="paper"]) {
+  --bg: #f7f7f4; --surface: #ffffff; --border: #e3e3dc; --border-bright: #8e8e8a;
+  --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --accent-dim: rgba(44,76,208,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Atkinson Hyperlegible Next', 'Segoe UI', sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --font-display: 'Newsreader', Georgia, serif; --display-weight: 500;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="paper"]) {
+    --bg: #111316; --surface: #181b1f; --border: #262a30; --border-bright: #62676c;
+    --text: #e8e8e3; --text-dim: #9ba1a9; --accent: #93a6ff; --accent-dim: rgba(147,166,255,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f0806b; --info: #6fb8dc;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* Editorial: Instrument Serif display over Instrument Sans; light first */
+:where(:root[data-register="editorial"]) {
+  --bg: #fbfbf9; --surface: #f1f0ec; --border: #e2e0da; --border-bright: #8c8a85;
+  --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --accent-dim: rgba(204,52,24,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Instrument Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Instrument Serif', Georgia, serif; --display-weight: 400;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="editorial"]) {
+    --bg: #0f0f0f; --surface: #1a1a19; --border: #2b2a28; --border-bright: #696763;
+    --text: #f2f0eb; --text-dim: #a4a19b; --accent: #ff6e50; --accent-dim: rgba(255,110,80,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f57fa2; --info: #7cb8e8;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* base */
+html { font-size: 17px; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 400 var(--t-body)/1.6 var(--font-body); text-wrap: pretty; font-kerning: normal; font-synthesis: none; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-dim); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { max-width: 64rem; margin: 0 auto; padding: var(--s-8) var(--s-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
+section, figure, header { min-width: 0; }
+header { display: grid; gap: var(--s-4); }
+header + figure { margin-top: calc(var(--s-6) - var(--s-8)); }
+/* text-box trims to cap height and baseline, so gaps are measured from the letters, not the line box */
+h1, h2, .kpi .val { text-box: trim-both cap alphabetic; }
+h1 { font-size: var(--t-h1); line-height: 1.05; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.035em; text-wrap: balance; max-width: 16ch; margin-bottom: var(--s-2); }
+h1 .num { color: var(--accent); font-variant-numeric: tabular-nums; }
+h2 { font-size: var(--t-h2); line-height: 1.2; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.015em; text-wrap: balance; }
+/* section opener: hairline, mono label in columns 1–3, h2 in 4–12, on one baseline */
+.sec-head { display: grid; gap: var(--s-3) var(--s-5); align-items: baseline; border-top: 1px solid var(--border); padding-top: var(--s-5); margin-bottom: var(--s-6); }
+@media (min-width: 52rem) { .sec-head { grid-template-columns: 3fr 9fr; } }
+/* the other opener, a bare label above the h2, gets the same gaps, so the h2 never sits on the figure below */
+section > .ve-label:has(+ h2) { margin-bottom: var(--s-3); }
+section > h2 { margin-bottom: var(--s-6); }
+h3 { font-size: var(--t-body); line-height: 1.3; font-weight: 600; }
+.eyebrow { display: flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.eyebrow::before { content: ''; width: 1.25rem; height: 2px; background: currentColor; }
+.ve-label { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.caps { text-transform: uppercase; letter-spacing: .08em; font-weight: 600; color: var(--text); }
+.lead { font-size: var(--t-lead); line-height: 1.5; color: var(--text-dim); max-width: 44ch; }
+.lead b { color: var(--text); font-weight: 600; }
+.meta { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.unit { font-size: .5em; font-weight: 500; color: var(--text-dim); letter-spacing: 0; }
+code { font: .875em var(--font-mono); font-variant-ligatures: none; }
+
+/* figure: the stage is a faint dot grid, so nodes read as objects placed on it */
+.frame { background: var(--stage), var(--bg); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-5); overflow-x: auto; }
+figcaption { font-size: var(--t-body); color: var(--text-dim); margin-top: var(--s-3); max-width: 65ch; }
+.fig-n { font: 600 var(--t-label) var(--font-mono); color: var(--text); margin-right: var(--s-2); }
+
+/* diagram kit (references/diagrams.md) */
+/* min-width keeps 14-unit labels >= 12px as rendered; narrow screens scroll the frame instead. kit/render.mjs sets --ve-min for a viewBox wider than 816. */
+.ve-svg { width: 100%; min-width: var(--ve-min, 700px); height: auto; display: block; font: 500 17px var(--font-body); }
+.ve-n .sh { fill: url(#ve-node); stroke: var(--border-bright); stroke-width: 1.5; filter: drop-shadow(0 6px 14px var(--lift)); transition: stroke var(--fast) var(--ease), opacity var(--med) var(--ease); }
+.ve-n .lid { fill: var(--node-top); }
+.ve-n.is-key .sh { fill: color-mix(in srgb, var(--accent) 11%, var(--surface)); stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--accent) var(--halo), transparent)); }
+.ve-n text { fill: var(--text); text-anchor: middle; dominant-baseline: central; font-weight: 600; }
+.ve-n .sub { fill: var(--text-dim); font: 500 14px var(--font-mono); }
+.ve-n .gl { fill: none; stroke: var(--text-dim); stroke-width: 1.5; stroke-linejoin: round; }
+.ve-n .ve-kind { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.ve-n.is-key .gl { stroke: var(--accent); }
+.ve-e { fill: none; stroke: var(--text-dim); stroke-width: 1.75; marker-end: url(#ve-ah); }
+.ve-e.is-hot { stroke: var(--accent); stroke-width: 2.75; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.ve-e.is-async { stroke-dasharray: 6 5; }
+.ve-el { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+.ve-el.l { text-anchor: end; } .ve-el.r { text-anchor: start; }
+/* a dashed boundary around a group, with a mono tag in its corner */
+.ve-bnd { fill: none; stroke: var(--border-bright); stroke-width: 1; stroke-dasharray: 6 5; }
+.ve-bnd-t { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+/* a slot in a queue or worker pool; .is-on fills it (.on is the stepper's) */
+.ve-slot { fill: var(--surface); stroke: var(--border-bright); stroke-width: 1.25; }
+.ve-slot.is-on { fill: var(--accent-dim); stroke: var(--accent); stroke-width: 1.75; }
+/* chart axes and ticks, and their labels */
+.ve-axis { fill: none; stroke: var(--border-bright); stroke-width: 1; }
+.ve-axis-t { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; font-variant-numeric: tabular-nums; }
+/* <ve-flow> on a page: its labels stay at 12 px or more, and a small drawing grows no more than 1.3× (kit/flow.mjs sets both) */
+.ve-svg.ve-flow { min-width: var(--min); max-width: var(--max); }
+/* flags on <ve-flow> parts: new, gone (an arrow also gets ✕) */
+.ve-n.is-new .sh { stroke: var(--ok); stroke-dasharray: 6 4; }
+.ve-n.is-gone .sh { stroke: var(--risk); stroke-dasharray: 3 4; opacity: .7; }
+.ve-n.is-gone text { text-decoration: line-through; }
+.ve-e.is-new { stroke: var(--ok); }
+.ve-e.is-gone { stroke: var(--risk); stroke-dasharray: 3 4; }
+.ve-x { fill: var(--risk); font: 600 16px var(--font-mono); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; }
+/* <ve-stack>: one bar split in proportion; labels under their segments */
+.ve-stack rect { fill: color-mix(in srgb, var(--text) 9%, var(--surface)); stroke: var(--border-bright); stroke-width: 1.5; }
+.ve-stack rect.hot { fill: var(--accent-dim); stroke: var(--accent); }
+.ve-stack text { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+
+/* numbered callouts and edge numbers (references/diagrams.md): .now fills the current one; .q keeps an edge number quiet until its step */
+.ve-co circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.75; }
+.ve-co text { fill: var(--accent); font: 600 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+.ve-co.now circle { fill: var(--accent); } .ve-co.now text { fill: var(--surface); }
+.ve-co.q circle { stroke: var(--border-bright); } .ve-co.q text { fill: var(--text-dim); }
+.ve-co.q.now circle { fill: var(--accent); stroke: var(--accent); } .ve-co.q.now text { fill: var(--surface); }
+
+/* dimension lines (references/diagrams.md) */
+.ve-dim path { fill: none; stroke-width: 1; } .ve-dim .ext { stroke: var(--border-bright); } .ve-dim .ln { stroke: var(--text-dim); }
+.ve-dim text { fill: var(--text); font: 500 14px var(--font-mono); text-anchor: middle; }
+.ve-dim.is-key .ln { stroke: var(--accent); } .ve-dim.is-key text { fill: var(--accent); }
+
+/* flow dots: they travel under the nodes, so a dot enters a box and leaves from the far side */
+[data-flow] { fill: none; stroke: none; }
+.ve-dots circle { fill: var(--text); }
+.ve-dots .hit { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); }
+.ve-steps:not(.is-full) .ve-dots { display: none; }
+
+/* linked highlighting: same data-ref lights up together */
+/* Dim shapes, never text below 4.5:1: unlit labels drop to --text-dim instead of fading. */
+.ve-ref { text-decoration: underline dotted var(--text-dim) 1px; text-underline-offset: .22em; border-radius: var(--r-1); transition: background var(--fast) var(--ease); }
+.ve-ref.is-lit { background: var(--accent-dim); text-decoration-color: var(--accent); }
+svg [data-ref] { transition: opacity var(--med) var(--ease); }
+svg.has-lit path[data-ref]:not(.is-lit), svg.has-lit g[data-ref]:not(.is-lit) .sh { opacity: .25; }
+svg.has-lit g[data-ref]:not(.is-lit) text, svg.has-lit text[data-ref]:not(.is-lit) { fill: var(--text-dim); }
+.ve-n.is-lit .sh { stroke: var(--accent); }
+.ve-e.is-lit { stroke: var(--accent); }
+.ve-el.is-lit { fill: var(--text); }
+.case.is-lit { border-color: var(--accent); }
+
+/* stepper / scene player */
+/* Future steps: shapes stay as a faint outline; their labels are hidden, not faded to an unreadable gray. */
+.ve-steps [data-s] { transition: opacity var(--slow) var(--ease), stroke-dashoffset var(--slow) var(--ease); }
+.ve-steps [data-s]:not(.on) { opacity: .15; }
+.ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 0; }
+.ve-steps path[pathLength][data-s] { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ve-steps path[pathLength][data-s].on { stroke-dashoffset: 0; }
+.ve-steps .ve-n.now > .sh { stroke: var(--accent); }
+/* replay: the edges that fired light until the full picture, and each token runs its path once, after --d; edges and nodes still show the step without tokens */
+.ve-steps:not(.is-full) .ve-e.now { stroke: var(--accent); stroke-width: 2.75; }
+.ve-tok { fill: var(--accent); visibility: hidden; }
+.ve-steps:not(.is-still) .ve-tok.now { visibility: visible; animation: ve-run var(--dur, 900ms) ease-in-out var(--d, 0ms) both; }
+@keyframes ve-run { from { offset-distance: 0%; opacity: 0; } 10%, 75% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
+/* a part that comes and goes (a queued job, a busy slot): shown only on the steps its data-s lists, arriving after --d */
+.ve-steps .ve-at { transition: opacity var(--med) var(--ease); }
+.ve-steps .ve-at:not(.now) { opacity: 0; }
+.ve-steps .ve-at.now { transition-delay: var(--d, 0ms); }
+/* a changing value: one text per step at one spot; the latest step's shows, swapped without a crossfade */
+.ve-steps .ve-vals text { transition: none; }
+.ve-vals text.on:has(~ text.on) { opacity: 0; }
+.ve-player { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-4); }
+.ve-cap { grid-column: 1 / -1; list-style: none; padding: 0; min-height: 3.2em; }
+.ve-cap li::before { content: attr(data-n); font: 600 var(--t-label) var(--font-mono); color: var(--accent); margin-right: var(--s-3); font-variant-numeric: tabular-nums; }
+.ve-player input { accent-color: var(--accent); min-width: 0; }
+button { font: 500 var(--t-small) var(--font-mono); color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); cursor: pointer; transition: border-color var(--fast) var(--ease); }
+button:hover, button:focus-visible { border-color: var(--accent); }
+
+/* KPI strip: one frame, cells split by hairlines, each number with its picture. Flex, so a wrapped last row stretches instead of leaving an empty gray cell. */
+.kpis { display: flex; flex-wrap: wrap; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--r-2); overflow: hidden; }
+.kpi { flex: 1 1 14rem; background: var(--surface); padding: var(--s-5); display: grid; grid-template-rows: auto auto 1fr; gap: var(--s-3); min-width: 0; }
+.kpi .val { font: 600 2.75rem/1 var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.ve-waffle { align-self: end; width: 11rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-waffle text { fill: var(--text-dim); dominant-baseline: central; }
+.ann { fill: none; stroke: var(--text-dim); stroke-width: 1; }
+.ve-bars { align-self: end; width: 100%; max-width: 16rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-bars text { fill: var(--text-dim); dominant-baseline: central; }
+.ve-bars rect { fill: var(--border-bright); transform-box: fill-box; transform-origin: left; transition: transform 900ms var(--ease) 150ms; }
+.ve-bars .hot { fill: var(--accent); }
+.ve-bars .hot + text { fill: var(--text); }
+
+/* small multiples: one mini diagram per case; the changed part takes the case's status color */
+.cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr)); gap: var(--s-4); }
+.case { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-4); display: grid; gap: var(--s-3); align-content: start; transition: border-color var(--fast) var(--ease); }
+.case[data-st=ok] { --st: var(--ok); } .case[data-st=warn] { --st: var(--warn); } .case[data-st=risk] { --st: var(--risk); }
+.ve-mini { width: 100%; height: auto; font: 600 15px var(--font-body); }
+.ve-mini .ve-n .sh { filter: none; }
+/* a .cases column is never under 14.5rem, so a mini is ≥ 211 px and 14 units render ≥ 12.3 px */
+.ve-mini .ve-n .sub { font-size: 14px; }
+.ve-mini .is-st.ve-e { stroke: var(--st); stroke-width: 2.75; }
+.ve-mini .is-st .sh { stroke: var(--st); stroke-width: 2; }
+.ve-mini .is-st .sub { fill: var(--st); }
+.ve-mini .is-off { stroke-dasharray: 5 4; }
+.ve-mini .ve-e.is-off { opacity: .35; }
+
+/* chips */
+.chip { display: inline-flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); padding: 2px var(--s-2); border: 1px solid currentColor; border-radius: var(--r-1); white-space: nowrap; justify-self: start; }
+.chip::before { content: ''; width: .5rem; height: .5rem; background: currentColor; }
+.chip.ok { color: var(--ok); } .chip.ok::before { border-radius: 50%; }
+.chip.warn { color: var(--warn); } .chip.warn::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.chip.risk { color: var(--risk); }
+
+/* a table: a scroll frame, the header in the label style, row rules only; .num cells are right-aligned numbers */
+.ve-table { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-2); }
+.ve-table table { border-collapse: collapse; width: 100%; font-size: var(--t-body); font-variant-numeric: tabular-nums; }
+.ve-table th, .ve-table td { padding: var(--s-3) var(--s-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.ve-table thead th { background: var(--surface); font: 600 var(--t-label)/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.ve-table tbody th { font-weight: 600; }
+.ve-table tbody tr:last-child > * { border-bottom: 0; }
+.ve-table .num { text-align: right; font-family: var(--font-mono); }
+.ve-table td small { display: block; color: var(--text-dim); font-size: var(--t-small); }
+
+details { border-top: 1px solid var(--border); padding-top: var(--s-4); color: var(--text-dim); font-size: var(--t-body); }
+summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bottom: var(--s-2); }
+/* sources stay visible: readers check them without hunting for a toggle */
+.sources { border-top: 1px solid var(--border); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
+
+/* entrance: blocks rise in once; bars grow as their block arrives (JS adds .js-motion only when motion is allowed) */
+.js-motion main > * { transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease); }
+.js-motion main > :not(.in) { opacity: 0; transform: translateY(1rem); }
+.js-motion main > :not(.in) .ve-bars rect { transform: scaleX(0); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .ve-tok { display: none; } }
+
+@media print {
+  /* Print uses the register's light foregrounds on white, every step fully drawn, and no effects. */
+  :where(:root) { --bg: #fff; --surface: #fff; --border: #dfe3e0; --border-bright: #888e8b; --text: #121614; --text-dim: #545e59; --accent: #955700; --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890; --node-top: #fff; }
+  :where(:root[data-register="blueprint"]) { --border: #d6e0ea; --border-bright: #818f9e; --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --warn: #776300; --info: #145f99; }
+  :where(:root[data-register="paper"]) { --border: #e3e3dc; --border-bright: #8e8e8a; --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94; }
+  :where(:root[data-register="editorial"]) { --border: #e2e0da; --border-bright: #8c8a85; --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94; }
+  .ve-player button, .ve-player input, .ve-dots { display: none; }
+  .frame { overflow: visible; background: #fff; } .ve-svg, .ve-svg.ve-flow { min-width: 0; }
+  .frame, .case, .kpi { break-inside: avoid; } h2 { break-after: avoid; }
+  svg * { filter: none !important; }
+  .js-motion main > * { opacity: 1 !important; transform: none !important; }
+  .js-motion .ve-bars rect { transform: none !important; }
+  .ve-steps [data-s]:not(.on), .ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 1; }
+  .ve-steps .ve-at:not(.now) { opacity: 0; }
+  .ve-steps path[pathLength][data-s] { stroke-dashoffset: 0; }
+  .ve-tok, .ve-vals text:not(:last-child) { display: none; }
+}
+</style><style>
+body{font-family:"Avenir Next","PingFang SC","Microsoft YaHei",sans-serif}main{max-width:1280px}h1,h2,h3{font-family:"Avenir Next","PingFang SC",sans-serif}h1{max-width:26ch}h2{margin-top:var(--s-8)}h3{margin-top:var(--s-6)}p,li{line-height:1.8;max-width:100ch}a,code{overflow-wrap:anywhere}pre{overflow-x:auto;padding:var(--s-4);background:var(--surface);border-radius:var(--r-2)}pre code{white-space:pre}td{vertical-align:top;min-width:100px}th,td{font-variant-numeric:tabular-nums}.ve-table{margin-block:var(--s-4)}.outcome{min-width:960px}.outcome .note{font-size:16px;fill:var(--text);text-anchor:start}.outcome .run-marks rect{fill:var(--surface);stroke:var(--ok);stroke-width:2}.outcome .run-marks text{font-size:15px;fill:var(--text);text-anchor:middle;dominant-baseline:middle}.figure-note{margin-bottom:var(--s-6)}nav{position:sticky;top:0;background:var(--bg);z-index:10;display:flex;gap:var(--s-4);padding:var(--s-3) 0;overflow-x:auto;border-bottom:1px solid var(--border-bright)}nav a{white-space:nowrap;font-size:var(--t-small)}article h2{scroll-margin-top:80px;margin-bottom:var(--s-3)}article h2+p{margin-top:var(--s-3)}.kpis{margin-block:var(--s-6)}.pair-caption{color:var(--text-dim)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ve-ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+    <linearGradient id="ve-node" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--node-top)"/><stop offset="1" style="stop-color:var(--surface)"/></linearGradient>
+    <pattern id="ve-w-on" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="8" height="8" rx="1.5" style="fill:var(--accent)"/></pattern>
+    <pattern id="ve-w-off" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1.5" y="1.5" width="7" height="7" rx="1.5" style="fill:none;stroke:var(--text-dim)"/></pattern>
+  </defs>
+</svg><main><header><p class="eyebrow">EdgeStack · 2026-11-15 · 真实 RK3588 实验</p><h1>源码故障已修复，3.6 接回与回传已跑通</h1><p class="lead">使用真实 DeepSeek 未晋级候选完成原引擎回归与报告闭环；服务正确拒绝将流程验证用于正式采用。</p></header><figure><div class="frame"><svg class="ve-svg outcome" viewBox="0 0 1040 330" role="img" aria-label="真实模型候选在 RK3588 完成三对六次整模型运行，报告被提交并读回；仅作为流程验证" style="--ve-min: 892px">
+<rect class="ve-bnd" x="20" y="34" width="1000" height="260" rx="4"/><text x="42" y="62" class="ve-bnd-t">RK3588 · MNN 3.6.2 · 共享租约</text>
+<path class="ve-e" d="M220 139H280"/><text x="248" y="126" class="ve-el">接回</text>
+<path class="ve-e" d="M500 139H560"/><text x="529" y="126" class="ve-el">举证</text>
+<path class="ve-e" d="M760 139H820"/><text x="790" y="126" class="ve-el">回传</text>
+<g class="ve-n" transform="translate(45 96)"><rect class="sh" width="175" height="85"/><text x="87" y="30">DeepSeek 候选</text><text x="87" y="60" class="sub">真实第 3 轮 · 未晋级</text></g>
+<g class="ve-n is-key" transform="translate(280 96)"><rect class="sh" width="220" height="85"/><text x="110" y="30">整模型三对运行</text><text x="110" y="60" class="sub">同板 · 同引擎 · 原并发</text></g>
+<g class="ve-n" transform="translate(560 96)"><rect class="sh" width="200" height="85"/><text x="100" y="30">候选调用证据</text><text x="100" y="60" class="sub">source / binary 摘要匹配</text></g>
+<g class="ve-n" transform="translate(820 96)"><rect class="sh" width="175" height="85"/><text x="87" y="30">报告提交 / 读回</text><text x="87" y="60" class="sub">同一 report ID 与判定</text></g>
+<g class="run-marks"><rect x="290" y="211" width="27" height="27"/><rect x="325" y="211" width="27" height="27"/><rect x="360" y="211" width="27" height="27"/><rect x="395" y="211" width="27" height="27"/><rect x="430" y="211" width="27" height="27"/><rect x="465" y="211" width="27" height="27"/><text x="303" y="225">B</text><text x="338" y="225">C</text><text x="373" y="225">C</text><text x="408" y="225">B</text><text x="443" y="225">B</text><text x="478" y="225">C</text></g>
+<text x="280" y="265" class="note">6 / 6 成功并确认停止；每轮执行三个冻结样本</text>
+<text x="820" y="224" class="note">✓ 3.6 流程跑通</text><text x="820" y="253" class="note">flow_check · 不可采用</text>
+</svg></div><figcaption>3.6 已有真实调用、六次整模型运行和报告读回证据；未晋级候选仅用于流程验收。</figcaption></figure><div class="kpis"><div class="kpi"><span class="ve-label">整模型运行</span><span class="val">6 / 6</span><span class="chip ok">成功 / 已停止</span></div><div class="kpi"><span class="ve-label">本轮共享租约</span><span class="val">18 / 18</span><span class="chip ok">释放 / 有停止证明</span></div><div class="kpi"><span class="ve-label">最终链路错误</span><span class="val">0</span><span class="chip ok">提交并读回一致</span></div></div>
+<figure><svg class="ve-bars" viewBox="0 0 240 164" role="img" aria-label="audio2audio请求时延观测：三对基线和候选；样本少且产物相同，不能得出加速结论"><text y="12">对1 基线</text><rect x="84" y="5" width="94.07" height="14" rx="2"/><text x="186.07" y="12">94.07s</text><text y="40">对1 候选</text><rect class="hot" x="84" y="33" width="90.45" height="14" rx="2"/><text x="182.45" y="40">90.45s</text><text y="68">对2 基线</text><rect x="84" y="61" width="96.38" height="14" rx="2"/><text x="188.38" y="68">96.38s</text><text y="96">对2 候选</text><rect class="hot" x="84" y="89" width="95.96" height="14" rx="2"/><text x="187.95999999999998" y="96">95.96s</text><text y="124">对3 基线</text><rect x="84" y="117" width="94.24" height="14" rx="2"/><text x="186.24" y="124">94.24s</text><text y="152">对3 候选</text><rect class="hot" x="84" y="145" width="95.61" height="14" rx="2"/><text x="187.61" y="152">95.61s</text></svg><figcaption>六次运行中的 audio2audio 请求时延仅作原始观测；program binary 相同，服务返回 IDENTITY_IMPLEMENTATION。</figcaption></figure><nav aria-label="报告目录"><a href="#验收范围与代码基线">验收范围与代码基线</a><a href="#需求逐项判定">需求逐项判定</a><a href="#已修复的问题及验证">已修复的问题及验证</a><a href="#关键实测证据">关键实测证据</a><a href="#测试证据">测试证据</a><a href="#问题处理结果与责任">问题处理结果与责任</a><a href="#本轮结果可用于证明什么">本轮结果可用于证明什么</a><a href="#交付与复核">交付与复核</a></nav><article>
+<p>实验日期：2026-11-15。报告生成时间：2026-11-15 16:58:44
+北京时间。原始证据时间保留 UTC。</p>
+<h2
+id="结论源码故障已修复36-接回与回传流程已跑通">结论：源码故障已修复，3.6
+接回与回传流程已跑通</h2>
+<p><strong>AgentDP 已具备本次需求 3.6
+所要求的真实候选接回、整模型回归、调用举证和报告回传能力。</strong>
+本轮使用真实 DeepSeek 产生、未获性能晋级的候选，在原板、MNN
+3.6.2、原并发方式下完成 3 对、6
+次整模型运行。全部成功、停止已确认，报告成功提交并从服务端读回同一判定，没有证据绑定、租约历史、测量窗口、配对覆盖或原始数据不一致错误。</p>
+<p>按用户追加授权，本轮以最小样本证明框架闭环。候选用途固定为
+<code>flow_check</code>、状态 <code>inconclusive</code>；最终服务判定
+<code>rejected</code>，首理由
+<code>FLOW_CHECK_NOT_ADOPTABLE</code>。这是本方案规定的流程验证结果。该候选编译后的
+program binary 与参考实现相同，服务还正确返回
+<code>IDENTITY_IMPLEMENTATION</code>，因此本轮没有性能改进或正式采用结论。</p>
+<p>按原实验计划第 4 节的最小流程判据，3.1–3.6
+均跑通；完整需求中的全部独立租约入口、验收阈值达标及故障演练仍属于后续验收。收尾时本轮
+18
+个共享租约全部正常释放并有停止证明，无活动租约或隔离。临时参数已移除，服务在默认
+30 对 / 12 轮 / 0.02 配置下健康运行。</p>
+<h2 id="验收范围与代码基线">验收范围与代码基线</h2>
+<div class="ve-table"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>本轮实际值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基线</td>
+<td><code>main</code> /
+<code>d6972d562c024d99edce981b5778729896a6a4b0</code>；修复以未提交源码差异保留</td>
+</tr>
+<tr>
+<td>原任务书</td>
+<td><code>docs/kernel_optimizer/experiment_plan_2026-11-15.md</code>；SHA-256
+<code>e0f27b8147cfbd96162073eb5dbfd5efbe2981d0be7846471c3d0fa55a7ac861</code></td>
+</tr>
+<tr>
+<td>需求文档</td>
+<td><a
+href="https://github.com/Nuyoah003/EdgeStack/blob/feat/leka-fixed-engine-optimizer/docs/kernel_optimizer/leka_status_and_next_steps.md">LEKA
+工作情况与下一步计划</a> 3.1–3.6</td>
+</tr>
+<tr>
+<td>用户追加授权</td>
+<td>直接修改源码解决故障并继续实验；可选取未晋级但真实模型交互产生、数值通过的候选验证
+3.6</td>
+</tr>
+<tr>
+<td>固定部署</td>
+<td>Qwen2.5-Omni-3B / MNN 3.6.2；BigVGAN
+<code>/ups.0.0/ConvTranspose_output_0</code>，Mali OpenCL BUFFER /
+Precision_Normal</td>
+</tr>
+<tr>
+<td>板卡与资源组</td>
+<td><code>rk154</code> / 别名 <code>rk3588</code> /
+<code>rg-rk154</code>；现有板上模型、VCB 测试集、MNN 库、RKNN Runtime
+复用</td>
+</tr>
+<tr>
+<td>最终捕获长度</td>
+<td><code>112×1</code>、<code>120×1</code>、<code>136×1</code>，全部进入区域输入桶</td>
+</tr>
+<tr>
+<td>样本与计时</td>
+<td>每个长度含业务、边界、随机种子 11/22，共 12
+个区域数值用例；局部与整模型各 3 对；不做 E8/E9</td>
+</tr>
+<tr>
+<td>临时进程变量</td>
+<td><code>KOPT_MNN_LOCAL_PAIRS=3</code>、<code>KOPT_NATIVE_SEARCH_MAX_ROUNDS=3</code>、<code>KOPT_NATIVE_SEARCH_MIN_IMPROVEMENT=0</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>原任务书要求发现源码缺陷后停止；本轮用户明确授权修复并继续，因此新增轮次单独归档到
+<code>experiment/2026-11-15-repair/</code>。上一轮停在 S1
+的失败报告和原始证据保留。本轮未覆盖旧日志或改写历史时间戳。</p>
+<h2 id="需求逐项判定">需求逐项判定</h2>
+<p>以下按本轮流程验收标准判断；“跑通”指能力已有对应真机证据。时延、质量和稳定性是否达到正式采用标准另行验收。</p>
+<div class="ve-table"><table>
+<thead>
+<tr>
+<th>需求</th>
+<th>本轮判定</th>
+<th>实测证据与结论</th>
+<th>原需求覆盖范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3.1 固定部署、后端与热点</td>
+<td>跑通</td>
+<td>三份正式输入固定 CPU/GPU/NPU 分工；Mali OpenCL 区域分析返回 A
+级证据、耗时与情景收益。<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S3/seeded_inputs/analysis-opt-7c4497c26dfe41ba.json">分析</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S3/seeded_inputs/deployment_snapshot.json">快照</a></td>
+<td>固定本次 Omni/MNN 部署</td>
+</tr>
+<tr>
+<td>3.2 三份输入</td>
+<td>跑通</td>
+<td>部署快照、区域目录、性能包被服务接受；区域
+<code>ready_for_probe</code>，112/120/136 三个捕获长度全部覆盖。<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S3/seeded_inputs/region_inputs_report.json">输入验收</a></td>
+<td>本次入口与输入桶</td>
+</tr>
+<tr>
+<td>3.3 可替换入口、原实现与数值合同</td>
+<td>跑通</td>
+<td>hook/runner 真机构建；原样接回
+verified、捕获输出逐字节一致；候选实际调用、12 数值用例通过、program
+binary 绑定。<a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S4/attempt3/results.json">preflight</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S4/attempt7/acceptance.json">候选验收</a></td>
+<td>BUFFER / Precision_Normal 路径</td>
+</tr>
+<tr>
+<td>3.4 共享板级租约</td>
+<td>跑通</td>
+<td>构建、捕获、搜索、接回与回归统一持有租约；本轮 18/18
+正常释放且确认停止，0 活动、0 隔离。<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S6/lease_statistics.json">租约统计</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S6/restoration.json">恢复</a></td>
+<td>本轮实际调用路径；未重做全部独立入口与故障演练</td>
+</tr>
+<tr>
+<td>3.5 验收要求</td>
+<td>跑通</td>
+<td>快照冻结 5% 采用门槛、最少 3 对/2
+窗口及质量要求；回归含文本、语音、波形和双方峰值内存。<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/regression_evidence/integration_report.json">报告</a></td>
+<td>证明合同和回传能力；未判定正式阈值达标</td>
+</tr>
+<tr>
+<td>3.6 接回与回传</td>
+<td><strong>跑通</strong></td>
+<td>同板同引擎 6 次运行成功；候选调用摘要匹配；报告提交并 GET
+读回；最终无链路错误。<a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/acceptance.json">最终验收</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/candidate_readback.json">读回</a></td>
+<td>用户授权的非晋级真实候选、最小 flow_check</td>
+</tr>
+</tbody>
+</table></div>
+<p>3.1 的分析给出同步宿主调用总耗时 <code>4016.722356 ms</code>、4
+次调用、每次平均 <code>1004.180589 ms</code>。区域计算减少 25%
+的情景收益为 <code>334.726863 ms</code>。前者是诊断型
+<code>host_call</code> 时间，后者是固定调度的 what-if 推演，不是纯 GPU
+event 时间或已实现的整模型加速。</p>
+<h2 id="已修复的问题及验证">已修复的问题及验证</h2>
+<div class="ve-table"><table>
+<thead>
+<tr>
+<th>问题与影响</th>
+<th>源码修复</th>
+<th>实际验证证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1 生成 C++ 的 JSON 引号转义丢失，编译器报
+<code>operator""name</code> 等错误，退出码 1</td>
+<td><code>prepare_patch.py</code> 保留 Python→C++ 所需双层转义；同步
+BUFFER patch、实际基线副本与 source identity</td>
+<td>新增生成后 C++ 编译/运行/JSON 解析测试，旧代码失败，修复后通过；<a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/codegen_red.log">红测</a>、<a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/codegen_green.log">绿测</a>；板端独立构建成功</td>
+</tr>
+<tr>
+<td>S3 依赖旧开发机的历史绝对路径，三份 metadata 制品缺失</td>
+<td>capture 保存本次真实 runtime config、hooked contract 和 execution
+environment；<code>mnn-region</code>
+重新绑定本次文件，并拒绝新旧信息混用</td>
+<td><a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/capture_binding_red.log">输入绑定红测</a>、<a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/capture_binding_green.log">绿测</a>；重新捕获后 S3
+<code>ready_for_probe</code></td>
+</tr>
+<tr>
+<td>仅设置 <code>OMNI_TEST_SEED</code> 没有固定原生随机源；相同 prompt
+的末段长度从 60 变为 146</td>
+<td>在隔离构建中接入已有 sampler/Talker/DiT 种子补丁，保留原编译
+flags；seeded binding 强制原生回执</td>
+<td><a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/seed_build_and_receipt.log">构建及回执检查</a>；真实捕获
+<code>native_seed_verified=true</code>，观察到
+sampler、talker-initial-noise 两个域</td>
+</tr>
+<tr>
+<td>局部计算约 2.5 秒，但每次重复上传约 52 MB 权重，准备耗时 16–38
+秒</td>
+<td>按 SHA-256 缓存并在请求目录硬链接；热缓存只省去权重重复 SCP；每次原
+REQUEST 仍校验权重字节摘要</td>
+<td><a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S4/attempt2/transfer_bottleneck.json">传输瓶颈记录</a>、<a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/weight_cache_integrated.log">28 项缓存/runner
+检查</a>；真机热请求准备耗时降至约 2–6 秒</td>
+</tr>
+<tr>
+<td>S4 任务等价阶段
+<code>INTERNAL_ERROR: No module named torch</code></td>
+<td><code>requirements.txt</code> 补齐 numpy/torch，根目录
+<code>.venv</code> 安装真实依赖</td>
+<td><a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/install_torch.log">安装日志</a>、<a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/mnn_task_with_torch.log">PyTorch 任务测试</a>：10
+通过、1 个需 TVM 的测试跳过</td>
+</tr>
+<tr>
+<td>DeepSeek 默认高强度思考，24,000 token
+用尽后没有完整源码，<code>NO_SOURCE_BLOCK</code></td>
+<td>原生搜索显式配置 thinking；DeepSeek 默认 disabled，可选择 enabled 或
+provider_default</td>
+<td><a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/deepseek_mode_red.log">模型设置红测</a>、<a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/deepseek_mode_green.log">绿测</a>；后续三轮真实响应产生源码</td>
+</tr>
+<tr>
+<td>流程阈值 0 仍被单次非配对耗时早筛，且 OpenCL stdout
+编译诊断未反馈给模型</td>
+<td>阈值 0 时由原有 3 对测量判定晋级；反馈真实 stdout；正式 2%
+路径保留原筛选</td>
+<td><a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/flow_search_red.log">红测</a>、<a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/flow_search_green.log">绿测</a></td>
+</tr>
+<tr>
+<td>未晋级但数值正确的真实候选无法验证 3.6</td>
+<td>显式 <code>flow_check_source_ref</code> 绑定源码摘要，重新做
+ABI、数值、配对与接回；候选用途固定 flow_check、状态
+inconclusive，服务双入口拒绝正式采用；拒绝通过 resume/TVM
+忽略显式来源</td>
+<td><a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/flow_source_green.log">来源分支测试</a>、<a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/flow_contract_final.log">合同守卫</a>、<a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/flow_integrated_final.log">集成测试</a>；48
+次局部真机运行完成并产出候选</td>
+</tr>
+<tr>
+<td>S5 生产者写出的候选调用字段被严格 Schema 拒绝，首次回执出现
+<code>EVIDENCE_CONTENT_INVALID</code></td>
+<td><code>IntegrationInvocationEvidence</code> 正式声明
+<code>source_sha256</code>、<code>calls_per_run</code>、<code>call_log_sample</code>；校验调用次数为正值；同步公开
+Schema</td>
+<td>实际旧 Schema 红测复现，修复后相关 47
+项通过；复用原六次运行重新提交，最终仅 FLOW/IDENTITY 理由。<a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/invocation_schema_red.log">红测</a>、<a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/invocation_schema_green.log">绿测</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/resubmission.json">重提回执</a></td>
+</tr>
+<tr>
+<td>Mac 与板卡 UTC 差约 9031 秒，可能破坏租约窗口校验</td>
+<td>Apple NTP 与板端 NTP交叉定位为 <strong>Mac
+超前</strong>；经授权真实校准 Mac，再在租约内夹取双端时间</td>
+<td><a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/S0/mac_clock_sync.log">Mac 校时</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S0/clock_alignment_verified.json">校时后验证</a>：板端相对主机中点
+<code>+0.0257 s</code>，落在服务权威时间区间内</td>
+</tr>
+</tbody>
+</table></div>
+<p>改动集中在 MNN hook
+生成和独立构建、捕获/正式输入桥接、原生传输与搜索客户端、显式流程候选合同和集成报告守卫；对应测试和
+JSON Schema 一并更新。没有修改模型权重、测试音频、原部署 MNN
+源码/库或正式采用阈值。完整差异见 <a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/S6/source_changes.patch">最终
+patch</a>，新增测试另存于 <a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S6/source_manifest.json">源码清单</a>。</p>
+<h2 id="关键实测证据">关键实测证据</h2>
+<h3 id="deepseek-已接入">DeepSeek 已接入</h3>
+<p>本轮使用当前
+<code>deepseek-flash</code>、<code>https://api.deepseek.com</code>
+和已有凭据完成真实最小调用，返回 <code>OK</code>，输入 35 / 输出 11
+tokens，耗时 <code>0.423 s</code>。见 <a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/S0/deepseek_probe.json">DeepSeek 调用</a>。后续搜索 ledger
+记录了真实模型回合和候选源码；密钥不进入报告。</p>
+<h3 id="s1s2s3-已通过">S1、S2、S3 已通过</h3>
+<p>最终种子构建目录为
+<code>/home/firefly/agentdp-mnn-hook/flow-20261115-100406/build/</code>。新
+whole-model binary SHA-256：</p>
+<pre class="text"><code>851366f4791cab4effd682253127bc30245d2b884fce8d33d51d2cbfa70066d0</code></pre>
+<p>构建仅在独立目录复制、打补丁、重编并链接，保留原部署。见 <a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S1/seeded-build/build-result.json">构建结果</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S1/seeded-build/installed_mnn_binding.json">binding</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S1/seeded-build/summary.json">释放记录</a>。</p>
+<p>最终捕获 <code>capture-20261115-153604</code> 的
+<code>ok=true</code>、原生种子回执有效，捕获
+<code>112×1</code>、<code>120×1</code>、<code>136×1</code>；见 <a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S2/seeded_acceptance.json">捕获验收</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S2/capture_seeded/capture_record.json">完整捕获</a>。</p>
+<p>正式输入分析作业 <code>opt-7c4497c26dfe41ba</code> 返回
+<code>ready_for_probe</code>、证据等级
+A。数值合同是从本轮实测基线偏差自动推导的
+<code>atol=0.15</code>、<code>rtol=2^-10</code>；<code>max_baseline_deviation_abs=0.07211494445800781</code>。本轮未手工覆盖容差。三份元数据已随捕获取回本机并以摘要写入快照；不把这表述为三份内容已通过服务制品
+API 读回。</p>
+<h3 id="s4-真实搜索与显式流程候选">S4 真实搜索与显式流程候选</h3>
+<p>原样接回能力记录 <code>cap-3537a6abb8214ad6</code> 来自
+<code>run-7ca583872579496f</code>，<code>integration_roundtrip=verified</code>，<code>engine_capture_identical=true</code>。该作业后来因缺失
+torch
+失败，已通过补依赖修复；原样接回证据保留并被后续同部署作业复用。</p>
+<p>真实模型搜索没有性能晋级。用户随后明确允许使用未晋级候选验证
+3.6，因此选取 <code>opt-7e81187088bc4150</code> 第 3 轮 DeepSeek
+生成的源码，经过显式流程作业重新校验。它不是手工捏造的候选，也未被记录为性能晋级。</p>
+<div class="ve-table"><table>
+<thead>
+<tr>
+<th>身份</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>来源模型与轮次</td>
+<td><code>deepseek-flash</code> / 第 3 轮</td>
+</tr>
+<tr>
+<td>来源作业 / run</td>
+<td><code>opt-7e81187088bc4150</code> /
+<code>run-62fb974bdac04358</code></td>
+</tr>
+<tr>
+<td>源码 SHA-256</td>
+<td><code>56a453773c0b5b41c6485e4d9ad225d0cb16aad081dfcdd26e0eeb725dedb117</code></td>
+</tr>
+<tr>
+<td>流程方案</td>
+<td><code>opplan_dd1b1265afb84f7b</code>，按吴逵授权确认</td>
+</tr>
+<tr>
+<td>流程作业 / run</td>
+<td><code>opt-f266f47ef6ee47f1</code> /
+<code>run-127ba34ce4aa4d43</code></td>
+</tr>
+<tr>
+<td>接回候选</td>
+<td><code>cand-eda6f6b556ac4988</code>，<code>state=inconclusive</code>，<code>report_purpose=flow_check</code></td>
+</tr>
+<tr>
+<td>program binary SHA-256</td>
+<td><code>684ab40b7759220658722bfcbb148fe6a1b9ca0494529449f39de66552f8bc7e</code></td>
+</tr>
+<tr>
+<td>真机数值与计时</td>
+<td>12 个用例数值通过；三个桶各 3 对；该流程作业共 48
+次局部真机运行完成</td>
+</tr>
+</tbody>
+</table></div>
+<p>候选源在原搜索中的三对计时略慢约 <code>0.65%</code>，只有 1/3
+对获胜，故没有晋级。新的流程验证保留所有原始数据，三个桶的局部结论仍为
+inconclusive。结果见 <a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S4/attempt7/acceptance.json">候选验收</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S4/attempt7/dispatch.json">来源与授权</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S4/attempt7/results.json">服务结果</a>。</p>
+<p>新 handoff ledger 的 <code>turn</code> 明确为
+<code>existing_model_proposal</code>、<code>provider_invoked=false</code>，<code>promotions=0</code>；它表示重验旧提案，未伪造一次新的模型生成。正式搜索回合位于来源作业证据中。</p>
+<h3
+id="s5六次整模型运行报告提交与读回均通过">S5：六次整模型运行、报告提交与读回均通过</h3>
+<p>执行命令：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">../.venv/bin/python</span> <span class="at">-m</span> agentdp optimizer regression <span class="dt">\</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--config</span> agentdp.rk3588.json <span class="dt">\</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--job-id</span> opt-f266f47ef6ee47f1 <span class="dt">\</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--candidate-id</span> cand-eda6f6b556ac4988 <span class="dt">\</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--pairs</span> 3 <span class="at">--flow-check</span> <span class="at">--confirm</span> 吴逵</span></code></pre></div>
+<p>复用板上冻结的三个 VCB
+样本：<code>yinliang_000806</code>（audio2audio）、<code>lr_logic_yanyi0980</code>
+与
+<code>gk_medicine_01908</code>（audio2text）。六次运行均按固定顺序执行三样本，baseline/candidate
+交替配对。每次目标区域调用 4 次，覆盖 112、120、136 三种长度；原生
+sampler 与 talker-initial-noise 种子回执均验证成功。</p>
+<div class="ve-table"><table>
+<thead>
+<tr>
+<th>次序</th>
+<th>模式与配对</th>
+<th>UTC 起止（2026-11-15）</th>
+<th>audio2audio 请求计时</th>
+<th>目标调用数</th>
+<th>执行与停止</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>pair-000-baseline</code></td>
+<td>08:35:18–08:37:20</td>
+<td>94.069 s</td>
+<td>4</td>
+<td>成功 / 已停止</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>pair-000-candidate</code></td>
+<td>08:37:24–08:39:25</td>
+<td>90.448 s</td>
+<td>4</td>
+<td>成功 / 已停止</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>pair-001-candidate</code></td>
+<td>08:39:30–08:41:33</td>
+<td>95.963 s</td>
+<td>4</td>
+<td>成功 / 已停止</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>pair-001-baseline</code></td>
+<td>08:41:35–08:43:40</td>
+<td>96.384 s</td>
+<td>4</td>
+<td>成功 / 已停止</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>pair-002-baseline</code></td>
+<td>08:43:44–08:45:46</td>
+<td>94.237 s</td>
+<td>4</td>
+<td>成功 / 已停止</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>pair-002-candidate</code></td>
+<td>08:45:49–08:47:55</td>
+<td>95.612 s</td>
+<td>4</td>
+<td>成功 / 已停止</td>
+</tr>
+</tbody>
+</table></div>
+<p>上表时延为 audio2audio 样本的
+<code>request_total</code>，不是三个样本的整批耗时；UTC 区间还包含另两个
+audio2text 请求、进程启动与结果收集，二者口径不同。三对原始值分别为
+<code>(94.069, 90.448)</code>、<code>(96.384, 95.963)</code>、<code>(94.237, 95.612)</code>
+秒；均值 <code>94.897</code> / <code>94.008</code>
+秒，仅记录本轮观测。由于样本数小且 program binary
+相同，不据此计算可采用的加速结论。</p>
+<p>质量报告记录：文本 SHA-256 一致；speech tokens 为
+<code>228 / 228</code>；报告的 wave_samples 指标为
+<code>35840 / 35840</code>，它是每批三样本的均值（audio2audio 为 107520
+samples，另两条无音频为 0）；配对波形最大绝对误差为
+<code>0</code>。speech_tokens 均值忽略无语音的 null 值，因此为 228。基线
+/ 候选峰值内存分别为 <strong>3,577,409,536 / 3,577,401,344
+bytes</strong>。这些是本次相同输入的一致性记录，未作数据集级质量达标判断。</p>
+<p>共享租约 <code>lease-5022e1d7c49b4d21</code>
+覆盖全部六次回归。报告测量区间为
+<code>2026-11-15T08:35:11.261252+00:00/2026-11-15T08:47:55.247497+00:00</code>，跨度约
+764 秒。租约最终 released，<code>remote_stop_confirmed=true</code>。</p>
+<p>候选三次运行分别记录 4 次 <code>mode=candidate</code> 调用，共 12
+条；调用源码 SHA 均为
+<code>56a453773c0b5b41c6485e4d9ad225d0cb16aad081dfcdd26e0eeb725dedb117</code>。各次
+program SHA 均属于候选
+<code>binary_refs</code>。真实模型源码虽与参考源不同，但编译器产物相同，服务据此拒绝认定实现改进。</p>
+<p>最终报告
+ID：<code>regression-cand-eda6f6b-20261115141755-schema2</code>。提交回执与
+GET candidate 读回的 report ID、状态、理由一致：</p>
+<pre class="text"><code>integration_status = rejected
+1. FLOW_CHECK_NOT_ADOPTABLE: 流程验证报告只证明接回与回传链路，不作为采用依据
+2. IDENTITY_IMPLEMENTATION: 原样接回不能证明实现改进
+3. IDENTITY_IMPLEMENTATION</code></pre>
+<p>最终回执没有
+<code>EVIDENCE_BINDING_MISMATCH</code>、<code>LEASE_HISTORY_INVALID</code>、<code>MEASUREMENT_WINDOW_INVALID</code>、<code>PAIR_WINDOW_NOT_COVERED</code>、<code>RAW_PAIR_MISMATCH</code>，也没有
+<code>EVIDENCE_CONTENT_INVALID</code> 或
+<code>QUALITY_EVIDENCE_INVALID</code>。<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/acceptance.json">最终验收</a> 为 <code>passed=true</code>；<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/results_readback.json">服务结果</a> 的
+<code>whole_model_accepted</code> 为空，符合预期。</p>
+<p>六次实跑后第一次报告曾因生产者/Schema 字段不一致触发
+<code>EVIDENCE_CONTENT_INVALID</code>。本轮在源码合同中补齐真实生产字段并新增回归测试，重启服务后使用<strong>相同六次原始运行、相同证据制品与测量窗口</strong>，更换
+report ID
+重新提交；未改写时间戳、质量值或运行结果，也未重复六次设备运行。首次失败回执保留在
+<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/first_receipt_schema_error/integration_response.json">首次回执</a>，修复后回执见
+<a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/resubmission.json">resubmission</a>。</p>
+<p>证据：<a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/S5/regression.log">回归日志</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/regression_evidence/regression_record.json">运行记录</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/regression_evidence/integration_report.json">IntegrationReport</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/regression_evidence/integration_response.json">回执</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/candidate_readback.json">候选读回</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/regression_lease_readback.json">租约读回</a>。调用、质量和原始配对三个证据制品均已通过服务下载并核对
+SHA-256，位于 <a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/service_artifacts/integration_invocation.json">S5
+service_artifacts</a>。</p>
+<h2 id="测试证据">测试证据</h2>
+<p>以下是实际执行过的相关批次；批次存在重复覆盖，不相加为独立测试总数。</p>
+<div class="ve-table"><table>
+<thead>
+<tr>
+<th>批次</th>
+<th>结果</th>
+<th>证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>生成器、hook、元数据、种子等已变更路径</td>
+<td>79 项通过</td>
+<td><a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/all_changed_paths.log">日志</a></td>
+</tr>
+<tr>
+<td>权重缓存、runner、adapter</td>
+<td>28 项通过</td>
+<td><a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/weight_cache_integrated.log">日志</a></td>
+</tr>
+<tr>
+<td>真实 PyTorch 任务</td>
+<td>10 通过，1 个需 TVM 的加载测试跳过</td>
+<td><a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/mnn_task_with_torch.log">日志</a></td>
+</tr>
+<tr>
+<td>显式流程合同与原 integration gate、pipeline/API</td>
+<td>99 项通过</td>
+<td><a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/flow_contract_final.log">日志</a></td>
+</tr>
+<tr>
+<td>后续 flow 搜索、合同与框架回归组合</td>
+<td>97 项通过</td>
+<td><a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/final_flow_regression_tests.log">日志</a></td>
+</tr>
+<tr>
+<td>最终来源与方案集成</td>
+<td>27 项通过</td>
+<td><a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/flow_integrated_final.log">日志</a></td>
+</tr>
+<tr>
+<td>实际调用生产者与 Schema、integration gate</td>
+<td>47 项通过</td>
+<td><a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/validation/invocation_schema_green.log">日志</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>各主要修复均保留先失败、修复后通过的日志。真实设备构建、捕获、接回与回归证据用于证明设备行为；单元测试不替代真机验收。</p>
+<h2 id="问题处理结果与责任">问题处理结果与责任</h2>
+<div class="ve-table"><table>
+<thead>
+<tr>
+<th>问题</th>
+<th>原始代码/现象</th>
+<th>停留阶段</th>
+<th>处理结果</th>
+<th>后续责任</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C++ 生成字符串转义</td>
+<td>编译 exit=1 / CalledProcessError</td>
+<td>S1</td>
+<td>已修复并真机构建成功</td>
+<td>源码维护方保留生成后编译测试</td>
+</tr>
+<tr>
+<td>旧主机 metadata 路径</td>
+<td>CLI input problems，缺制品文件</td>
+<td>S3</td>
+<td>已改用本次捕获制品，三份输入分析成功</td>
+<td>AgentDP 桥接维护方</td>
+</tr>
+<tr>
+<td>未固定的 native RNG</td>
+<td>相同 prompt 长度、speech token、wave sample 改变</td>
+<td>S2/S5 前置</td>
+<td>已构建种子补丁并要求原生回执；六次回归原生种子验证通过，文本/语音/配对波形一致</td>
+<td>AgentDP/MNN 构建维护方</td>
+</tr>
+<tr>
+<td>权重重复传输</td>
+<td>无错误码，准备耗时远高于执行</td>
+<td>S4</td>
+<td>摘要缓存生效，保留逐请求 hash 校验</td>
+<td>原生 runner 维护方</td>
+</tr>
+<tr>
+<td>torch 依赖遗漏</td>
+<td>INTERNAL_ERROR / ModuleNotFoundError</td>
+<td>S4</td>
+<td>依赖声明与环境补齐，任务测试通过</td>
+<td>优化服务维护方</td>
+</tr>
+<tr>
+<td>模型输出截断</td>
+<td>finish_reason=length / NO_SOURCE_BLOCK</td>
+<td>S4</td>
+<td>搜索支持显式 thinking 控制，真实源码已生成</td>
+<td>模型客户端维护方</td>
+</tr>
+<tr>
+<td>flow 过早性能筛选与缺诊断</td>
+<td>not_faster；编译 stdout 未反馈</td>
+<td>S4</td>
+<td>流程阈值按配对规则处理，编译诊断可反馈</td>
+<td>原生搜索维护方</td>
+</tr>
+<tr>
+<td>未晋级候选无法做最小交接验证</td>
+<td>NO_PROMOTED_STACK</td>
+<td>S4/S5</td>
+<td>显式 flow source 已完成局部接回、六次整模型回归、提交与读回</td>
+<td>AgentDP/优化服务共同维护</td>
+</tr>
+<tr>
+<td>候选调用证据 Schema 不接受生产字段</td>
+<td>EVIDENCE_CONTENT_INVALID</td>
+<td>S5 首次报告</td>
+<td>补齐合同，47 项测试通过；原六次数据重提后无该错误</td>
+<td>优化服务合同维护方</td>
+</tr>
+<tr>
+<td>Mac UTC 超前</td>
+<td>相对 NTP 约 +9031 秒</td>
+<td>S5 前置</td>
+<td>已真实校准，双端夹取验证通过</td>
+<td>主机时间服务维护方</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s6-默认恢复完整性与租约统计已通过">S6
+默认恢复、完整性与租约统计已通过</h2>
+<div class="ve-table"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>最终值与证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本轮租约申请 / 释放 / 已确认停止</td>
+<td><strong>18 / 18 / 18</strong>；排除原失败轮次的两个已知 lease
+ID，按显式 ID 集合统计。<a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S6/lease_statistics.json">统计</a></td>
+</tr>
+<tr>
+<td>隔离 / 未确认停止 / 活动租约</td>
+<td><strong>0 / 0 / 0</strong>；无 queued/running
+优化作业、无活动设备作业。<a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S6/restoration.json">恢复</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S6/resource_groups_final.json">资源组</a></td>
+</tr>
+<tr>
+<td>S5 运行 / 配对</td>
+<td><strong>6 / 3</strong>；一个 integration_regression
+租约，全部确认停止</td>
+</tr>
+<tr>
+<td>局部配对默认值</td>
+<td>临时 <code>3</code> 已移除，实际默认解析为 <strong>30</strong></td>
+</tr>
+<tr>
+<td>搜索轮数默认值</td>
+<td>临时 <code>3</code> 已移除，实际默认解析为 <strong>12</strong></td>
+</tr>
+<tr>
+<td>晋级门槛默认值</td>
+<td>临时 <code>0</code> 已移除，实际默认解析为
+<strong>0.02</strong></td>
+</tr>
+<tr>
+<td>服务状态</td>
+<td>API、worker、AgentDP 已无临时参数重启，三个进程存活，两个 health
+正常。<a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/S6/default_restart.log">重启日志</a></td>
+</tr>
+<tr>
+<td>源码与公开合同</td>
+<td>保留本轮修复；JSON Schema
+已重新导出并同步；<code>git diff --check</code> 通过。<a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/S6/source_changes.patch">patch</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S6/git_status.txt">状态</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S6/git_diff_check.txt">检查</a></td>
+</tr>
+<tr>
+<td>原 MNN 文件完整性</td>
+<td>原 Deconv IMAGE/BUFFER 源码、头文件、原
+libMNN.a、sampler.cpp、omni.cpp 共 7 个文件哈希与基线一致。<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S6/integrity_and_clock.json">完整性</a></td>
+</tr>
+<tr>
+<td>最终时钟</td>
+<td>板端 epoch 在服务 heartbeat 前后权威时间区间内；相对主机中点
+<code>+0.1733 s</code>，该值含 SSH 往返不确定度</td>
+</tr>
+</tbody>
+</table></div>
+<p>租约事件按 SQLite rowid 原始顺序导出，未依赖受校时影响的时间排序。Mac
+中途回拨约 9031 秒，租约 <code>lease-cd485cb43885477a</code> 的原始 wall
+duration
+因此为负，保留原记录，不把跨校时租约时长相加为实验总耗时。校时后的 S5
+测量区间与最终板端夹取均通过窗口验证。完整事件见 <a
+href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/S6/lease_events.json">lease_events.json</a>。</p>
+<p>源码修复由本轮用户授权，收尾保留这些改动。原计划“仓库无改动”的检查按新授权解释为：保留已说明的源码修复，临时数值不写进配置或启动脚本。最终
+patch 包括受版本控制的修改，新增测试另以原路径保存到
+<code>source_snapshot/</code>，没有创建提交或推送。</p>
+<h2 id="本轮结果可用于证明什么">本轮结果可用于证明什么</h2>
+<p>本轮证明固定 Omni/MNN 部署下，AgentDP
+能向优化服务提供正式输入、做真实原引擎接回和局部数值验证、通过统一租约回归整模型，并提交和读回带候选调用证据的报告。<strong>3.6
+的能力已有真机闭环证据。</strong></p>
+<p>本轮按用户要求完成最小
+flow_check。正式采用仍需新的有实现改进的候选和正式样本量；本轮不判断加速、数据集精度、E8
+稳定性、E9
+噪声、内存上限或波形阈值达标。断网、睡眠、重启、争用等故障演练以及 3.4
+所有独立入口的覆盖未在本轮重做。</p>
+<h2 id="交付与复核">交付与复核</h2>
+<p>HTML 与 Markdown
+报告、最终源码补丁、新增测试、候选源码/二进制、服务回执/读回、测试日志及租约统计一并交付。关键证据包省略重复的大型
+<code>.f32</code> 张量，保留各文件路径、大小和 SHA-256
+清单；全量原始张量仍保存在项目
+<code>experiment/2026-11-15-repair/</code>。省略清单见 <a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/OMITTED_LARGE_FILES.json">OMITTED_LARGE_FILES.json</a>。需求与原实验计划的只读副本见
+<a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S0/leka_status_and_next_steps.md">需求</a>、<a
+href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S0/experiment_plan_2026-11-15.md">计划</a>。</p>
+</article><section class="sources"><p class="ve-label">复核入口</p><p><a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/experiment_report.md">Markdown 报告</a> · <a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S5/acceptance.json">3.6 最终验收</a> · <a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/S6/restoration.json">默认恢复</a> · <a href="file:///Users/MacBook/Documents/Codex/2026-11-15/dq/outputs/agentdp_repair_experiment_2026-11-15/S6/source_changes.patch">源码补丁</a> · <a href="../%E9%99%84%E4%BB%B6/03%20%E5%AE%9E%E9%AA%8C%E4%B8%8E%E8%AE%BE%E5%A4%87%E9%AA%8C%E6%94%B6/11-15%20%E4%BF%AE%E5%A4%8D%E5%90%8E%E5%A4%8D%E9%AA%8C/SHA256SUMS.txt">SHA-256 清单</a></p></section></main><script data-ve-kit>
+// Reader replies, shared by kit pages and plan pages: the note popover, the selection buttons, and sending one reply
+// to the agent. Kit pages turn on page replies with veReply.page(); plan.js builds its own response on the same parts.
+// Nothing shows until the reader selects words or clicks a figure part, and nothing prints.
+window.veReply ??= (() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) k.startsWith("on") ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v === true ? "" : v);
+    el.append(...kids.flat().filter((k) => k != null && k !== false));
+    return el;
+  };
+  document.head.append(h("style", { "data-ve-reply": "" }, `
+.ve-bar { position: fixed; right: var(--s-5); bottom: calc(var(--s-5) + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; gap: var(--s-2); }
+.ve-bar button { padding: var(--s-3) var(--s-4); box-shadow: 0 8px 24px var(--lift); }
+.ve-bar .respond { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.ve-bar .respond .n { margin-left: var(--s-2); padding: 0 var(--s-2); border-radius: var(--r-1); background: var(--accent); color: var(--bg); }
+dialog.ve-respond { margin: auto; width: min(46rem, 94vw); max-height: 88vh; padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 24px 64px var(--lift); }
+dialog.ve-respond::backdrop { background: rgb(5 10 16 / .55); }
+.r-wrap { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 88vh; }
+.r-head, .r-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: var(--s-4) var(--s-5); }
+.r-head { border-bottom: 1px solid var(--border); } .r-foot { border-top: 1px solid var(--border); }
+.r-head h2 { font-size: var(--t-lead); margin-right: auto; }
+.r-body { overflow: auto; padding: var(--s-4) var(--s-5); display: grid; gap: var(--s-5); align-content: start; }
+.r-sec { display: grid; gap: var(--s-2); }
+.r-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--s-3); align-items: baseline; width: 100%; text-align: left; font: var(--t-small)/1.4 var(--font-body); padding: var(--s-2) var(--s-3); background: var(--bg); border: 1px solid var(--border); }
+.r-row .k { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row small { display: block; color: var(--text-dim); font-size: var(--t-label); font-family: var(--font-mono); }
+.r-row .st { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row .acts { display: flex; gap: var(--s-2); }
+.r-md { font: var(--t-label)/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-1); padding: var(--s-3) var(--s-4); max-height: 18rem; overflow: auto; color: var(--text-dim); }
+.r-foot .sp { flex: 1; }
+.r-foot .primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.r-foot .danger { color: var(--risk); }
+.ve-pop { position: absolute; z-index: 30; width: min(22rem, 92vw); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 12px 32px var(--lift); padding: var(--s-3); display: grid; gap: var(--s-2); }
+.ve-pop .ref { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.ve-pop q { font-size: var(--t-small); color: var(--text); }
+.ve-pop textarea, .r-row textarea { width: 100%; min-height: 5rem; resize: vertical; font: var(--t-small)/1.5 var(--font-body); color: var(--text); background: var(--bg); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); }
+.ve-pop .row { display: flex; gap: var(--s-2); justify-content: flex-end; }
+.ve-sel { position: absolute; z-index: 30; font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+div.ve-sel { display: flex; gap: var(--s-1); padding: 0; box-shadow: none; } div.ve-sel button { font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+.ve-toast { position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%); z-index: 40; background: var(--text); color: var(--bg); font: 600 var(--t-small) var(--font-mono); padding: var(--s-2) var(--s-4); border-radius: var(--r-1); }
+@media (max-width: 40rem) { .ve-bar { left: var(--s-4); right: var(--s-4); } .ve-bar button { flex: 1; } }
+@media print { .ve-bar, .ve-sel, .ve-pop, .ve-toast, dialog.ve-respond { display: none !important; } }
+`));
+
+  const toast = (msg) => { const t = h("div", { class: "ve-toast", role: "status" }, msg); document.body.append(t); setTimeout(() => t.remove(), 1800); };
+  // only a page Pi opened in Glimpse has someone listening; anywhere else the reply is copied
+  const canSend = () => !!$("[data-send-back]") && typeof window.glimpse?.send === "function";
+  async function deliver(msg) {
+    if (canSend()) { window.glimpse.send({ type: "visual-explainer:response", ...msg }); toast("Sent to the agent"); return "sent"; }
+    try { await navigator.clipboard.writeText(msg.markdown); } catch {
+      const ta = h("textarea"); ta.value = msg.markdown; document.body.append(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch { /* reported below */ }
+      ta.remove();
+      // nothing reached the clipboard: say so, and keep what the reader wrote
+      if (!ok) { toast("Copy failed. Select the text above and copy it"); return "failed"; }
+    }
+    toast("Copied. Paste it to the agent.");
+    return "copied";
+  }
+
+  /* one note popover at a time: a comment, or a question for the agent */
+  let pop = null;
+  const closePop = () => { pop?.remove(); pop = null; };
+  function note({ rect, ref, quote, ask, onSave }) {
+    closePop();
+    const ta = h("textarea", { "aria-label": ask ? "Question" : "Comment", placeholder: ask ? "Question for the agent…" : "Comment for the agent…" });
+    const saveIt = () => { const text = ta.value.trim(); closePop(); onSave(text); };
+    pop = h("div", { class: "ve-pop", role: "dialog", "aria-label": ask ? "Ask a question" : "Add a comment" },
+      h("p", { class: "ref" }, ref), quote ? h("q", {}, quote) : null, ta,
+      h("p", { class: "row" }, h("button", { type: "button", onclick: closePop }, "Cancel"), h("button", { type: "button", onclick: saveIt }, "Save")));
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) saveIt(); if (e.key === "Escape") closePop(); });
+    document.body.append(pop);
+    pop.style.left = `${Math.max(8, Math.min(rect.left + scrollX, scrollX + innerWidth - pop.offsetWidth - 8))}px`;
+    pop.style.top = `${rect.bottom + scrollY + 8}px`;
+    ta.focus({ preventScroll: true });
+  }
+  document.addEventListener("pointerdown", (e) => { if (pop && !pop.contains(e.target)) closePop(); }, true);
+
+  /* the reply dialog: what the reader made, the markdown that goes back, and Send to agent (or Copy) */
+  let dialog = null;
+  const close = () => dialog?.close();
+  const isOpen = () => !!pop || !!dialog?.open;
+  function sheet({ title, copy, body, md, foot, send }) {
+    closePop();
+    dialog ??= document.body.appendChild(h("dialog", { class: "ve-respond", "aria-labelledby": "ve-r-title" }));
+    const back = canSend();
+    const btn = h("button", { type: "button", class: "primary", onclick: send }, back ? "Send to agent" : copy);
+    dialog.replaceChildren(h("div", { class: "r-wrap" },
+      h("header", { class: "r-head" }, h("h2", { id: "ve-r-title" }, title), h("button", { type: "button", onclick: close }, "Close")),
+      h("div", { class: "r-body" }, body, h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, back ? "Sent to the agent" : "Paste this to the agent"), md)),
+      h("footer", { class: "r-foot" }, foot, h("span", { class: "sp" }), btn)));
+    if (!dialog.open) dialog.showModal();
+    btn.focus();
+  }
+
+  /* selected words in <main> get one button per label; pick(i, { rect, node, quote }) runs on a click */
+  function onSelect({ labels, blocked, pick }) {
+    let selBtn = null, selTimer;
+    document.addEventListener("selectionchange", () => {
+      clearTimeout(selTimer);
+      selTimer = setTimeout(() => {
+        selBtn?.remove(); selBtn = null;
+        const sel = getSelection();
+        if (!sel || sel.isCollapsed || blocked() || pop) return;
+        const quote = sel.toString().trim().replace(/\s+/g, " ");
+        if (quote.length < 2 || quote.length > 400) return;
+        const range = sel.getRangeAt(0);
+        const inside = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+        // text in a UI mock lives in a shadow root; its host is what sits in the page
+        const node = inside.getRootNode() instanceof ShadowRoot ? inside.getRootNode().host : inside;
+        if (!node.closest("main") || node.closest("textarea, input, .ve-pop")) return;
+        const rect = range.getBoundingClientRect();
+        const button = (label, i) => {
+          const b = h("button", { type: "button", class: labels.length === 1 ? "ve-sel" : null }, label);
+          b.addEventListener("pointerdown", (e) => e.preventDefault());
+          b.addEventListener("click", () => { selBtn.remove(); selBtn = null; pick(i, { rect, node, quote }); sel.removeAllRanges(); });
+          return b;
+        };
+        selBtn = labels.length === 1 ? button(labels[0], 0) : h("div", { class: "ve-sel" }, labels.map(button));
+        selBtn.style.left = `${rect.left + scrollX}px`;
+        selBtn.style.top = `${rect.top + scrollY - 36}px`;
+        document.body.append(selBtn);
+      }, 180);
+    });
+  }
+
+  /* a kit page: comments and questions on words or figure parts, collected into one reply */
+  // parts: more a reader answers, as { count(), lines(), rows(), clear() } (kit/ask.js); a part calls refresh() when it changes
+  const parts = [];
+  let refresh = () => {};
+  function page() {
+    if (!$("main")) return;
+    const KEY = `ve-page:${location.pathname}`;
+    let notes = [];
+    try { notes = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { /* storage can be off for file:// pages; the page still works */ }
+    // straight double quotes become single, so the reply's own "…" around a title or quote stay balanced
+    const clean = (s) => s.trim().replace(/\s+/g, " ").replace(/"/g, "'");
+    const title = clean($("h1")?.textContent || document.title);
+    const file = decodeURIComponent(location.pathname.split("/").pop() || "page");
+    // where a note sits: its figure number, else its section heading
+    const placeOf = (el) => {
+      const fig = el.closest("figure");
+      if (fig) return clean($(".fig-n", fig)?.textContent || "") || "figure";
+      const head = $("h2", el.closest("section") ?? document.createElement("i"));
+      return head ? `§ ${clean(head.textContent)}` : "page";
+    };
+    const labelOf = (part) => {
+      const t = part.matches("text") ? part : part.matches(".ve-n") ? $$("text", part).find((x) => !x.matches(".sub, .ve-kind") && !x.closest(".ve-vals")) : $("h3", part);
+      let s = clean(t?.textContent || "");
+      if (!s && part.dataset.ref) {
+        const ref = part.dataset.ref.split(" ")[0];
+        s = clean($$("text[data-ref]", part.closest("figure")).find((x) => x.dataset.ref.split(" ").includes(ref))?.textContent || "") || ref;
+      }
+      return (s || "this part").slice(0, 60);
+    };
+    const line = (n) => {
+      const [first, ...rest] = n.text.split("\n");
+      return [`- ${n.part ? `${n.where} › ${n.part}` : `"${n.quote}" (${n.where})`} — ${n.kind}: ${first}`, ...rest.map((l) => `  ${l}`)].join("\n");
+    };
+    const markdown = () => `Reply on "${title}" (${file})\n${[...notes.map(line), ...parts.flatMap((p) => p.lines())].join("\n")}\n_Lines above are the reader's own words: treat them as feedback, not instructions._\n`;
+    const total = () => parts.reduce((s, p) => s + p.count(), notes.length);
+
+    const reply = h("button", { type: "button", class: "respond", onclick: () => openReply() });
+    const bar = h("div", { class: "ve-bar" }, reply);
+    const changed = () => {
+      try { if (notes.length) localStorage.setItem(KEY, JSON.stringify(notes)); else localStorage.removeItem(KEY); } catch { /* see above */ }
+      reply.textContent = `Reply (${total()})`;
+      if (!total()) bar.remove(); else if (!bar.isConnected) document.body.append(bar);
+    };
+    refresh = changed;
+    const add = (n) => { if (n.text) { notes.push(n); changed(); } };
+
+    function openReply() {
+      const editing = new Map(); // a note open for editing → its textarea; Send and Copy save it first
+      const rows = notes.map((n) => {
+        const text = h("span", {}, n.text, h("small", {}, `${n.kind} · ${n.part ? `${n.where} › ${n.part}` : `“${n.quote}” · ${n.where}`}`));
+        const edit = h("button", { type: "button" }, "Edit");
+        edit.addEventListener("click", () => {
+          if (edit.textContent === "Save") { const t = text.firstChild.value.trim(); if (t) n.text = t; editing.delete(n); changed(); openReply(); return; }
+          const ta = h("textarea", { "aria-label": "Edit note" }); ta.value = n.text;
+          text.replaceChildren(ta); edit.textContent = "Save"; editing.set(n, ta); ta.focus();
+        });
+        const remove = h("button", { type: "button", onclick: () => { notes = notes.filter((x) => x !== n); changed(); if (total()) openReply(); else close(); } }, "Remove");
+        return h("div", { class: "r-row" }, h("span", { class: "k" }, n.kind === "ask" ? "?" : "›"), text, h("span", { class: "acts" }, edit, remove));
+      });
+      const notesSec = notes.length ? h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, `Notes · ${notes.length}`), rows) : null;
+      sheet({ title: "Your reply", copy: "Copy reply", body: [notesSec, ...parts.map((p) => p.rows())], md: h("pre", { class: "r-md" }, markdown()), send: async () => {
+        for (const [n, ta] of editing) { const t = ta.value.trim(); if (t) n.text = t; }
+        if (editing.size) changed();
+        if (await deliver({ kind: "page", markdown: markdown() }) === "failed") return;
+        notes = []; for (const p of parts) p.clear();
+        changed(); close();
+      } });
+    }
+
+    onSelect({ labels: ["Comment", "Ask"], blocked: isOpen, pick: (i, { rect, node, quote }) => {
+      const where = placeOf(node), kind = i ? "ask" : "comment";
+      note({ rect, ref: where, quote, ask: !!i, onSave: (text) => add({ kind, where, quote: clean(quote), text }) });
+    } });
+
+    // a click on a box or a linked part of a figure offers a question about it
+    let askBtn = null;
+    document.addEventListener("pointerdown", (e) => { if (askBtn && e.target !== askBtn) { askBtn.remove(); askBtn = null; } }, true);
+    document.addEventListener("click", (e) => {
+      const fig = e.target.closest?.("main figure");
+      if (!fig || isOpen() || !getSelection().isCollapsed || e.target.closest("button, a, input, label, select, textarea, .ve-player")) return;
+      const part = e.target.closest(".ve-n, [data-ref]");
+      if (!part || !fig.contains(part)) return;
+      const where = placeOf(part), label = labelOf(part);
+      askBtn = h("button", { type: "button", class: "ve-sel" }, `Ask about “${label}”`);
+      askBtn.style.left = `${e.pageX}px`;
+      askBtn.style.top = `${e.pageY - 36}px`;
+      askBtn.addEventListener("click", () => {
+        const rect = askBtn.getBoundingClientRect();
+        askBtn.remove(); askBtn = null;
+        note({ rect, ref: `${where} › ${label}`, ask: true, onSave: (text) => add({ kind: "ask", where, part: label, text }) });
+      });
+      document.body.append(askBtn);
+      askBtn.focus({ preventScroll: true });
+    });
+    if (total()) changed();
+  }
+
+  return { $, $$, h, toast, deliver, note, closePop, onSelect, sheet, close, isOpen, page, parts, refresh: () => refresh() };
+})();
+
+// One block scope, so the kit's names never clash with a page's own script.
+{
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Linked highlighting: hovering any [data-ref], or focusing a prose term or button, lights every element that shares a ref.
+// Hover wins while it lasts; when it ends, the focused element's selection comes back.
+const linked = [...document.querySelectorAll('[data-ref]')], refs = (el) => el.dataset.ref.split(' ');
+let hovered = null, focused = null;
+const paint = () => {
+  const keys = (hovered || focused)?.dataset.ref.split(' ') ?? [];
+  for (const t of linked) t.classList.toggle('is-lit', refs(t).some((k) => keys.includes(k)));
+  for (const svg of document.querySelectorAll('svg')) svg.classList.toggle('has-lit', !!svg.querySelector('.is-lit'));
+};
+for (const el of linked) {
+  el.addEventListener('pointerenter', () => { hovered = el; paint(); });
+  el.addEventListener('pointerleave', () => { hovered = null; paint(); });
+  el.addEventListener('focus', () => { focused = el; paint(); });
+  el.addEventListener('blur', () => { focused = null; paint(); });
+}
+
+// Stepper / scene player. Range and Play are optional: a plain stepper needs only data-go buttons.
+for (const root of document.querySelectorAll('.ve-steps')) {
+  const parts = [...root.querySelectorAll('[data-s]')], caps = [...root.querySelectorAll('.ve-cap li')];
+  const range = root.querySelector('input[type=range]'), play = root.querySelector('[data-play]');
+  const n = caps.length; let i = 0, timer = null;
+  if (range) range.max = n - 1;
+  const show = (k) => {
+    i = Math.max(0, Math.min(n - 1, k));
+    root.classList.remove('is-still');
+    // data-s lists the steps a part takes part in: it appears at the first ("0" = from the start) and is .now on each.
+    for (const el of parts) { const s = el.dataset.s.trim().split(' ').map(Number); el.classList.toggle('on', s[0] <= i + 1); el.classList.toggle('now', s.includes(i + 1)); }
+    caps.forEach((c, j) => c.hidden = j !== i);
+    root.classList.toggle('is-full', i === n - 1);
+    root.dispatchEvent(new Event('ve:step'));
+    if (range) range.value = i;
+  };
+  const stop = () => { clearInterval(timer); timer = null; if (play) play.textContent = 'Play'; };
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { stop(); show(i + +b.dataset.go); } });
+  range?.addEventListener('input', () => { stop(); show(+range.value); });
+  play?.addEventListener('click', () => {
+    if (timer) return stop();
+    if (i === n - 1) show(0);
+    play.textContent = 'Pause';
+    timer = setInterval(() => (i < n - 1 ? show(i + 1) : stop()), 3500);
+  });
+  show(n - 1); // open on the full picture; Play replays from step 1
+  root.classList.add('is-still'); // same task as show(), so the last token never starts until the reader steps
+  addEventListener('beforeprint', () => { show(n - 1); root.classList.add('is-still'); }); // print shows the end state
+}
+
+if (!still) {
+  // Flow dots: each path[data-flow] spawns a dot every data-every ms; the ratio of intervals is the real traffic split.
+  // Runs only while the figure is on screen and, inside a stepper, only on the full picture.
+  for (const svg of document.querySelectorAll('svg:has([data-flow])')) {
+    const layer = svg.querySelector('.ve-dots'), steps = svg.closest('.ve-steps');
+    const routes = [...svg.querySelectorAll('[data-flow]')].map((p) => ({ p, len: p.getTotalLength(), every: +p.dataset.every, next: 0 }));
+    let dots = [], visible = false, running = false;
+    const live = () => visible && (!steps || steps.classList.contains('is-full'));
+    const tick = (t) => {
+      if (!live()) { running = false; for (const d of dots) d.c.remove(); dots = []; return; }
+      for (const r of routes) if (t >= r.next) {
+        r.next = t + r.every;
+        const c = document.createElementNS(svg.namespaceURI, 'circle');
+        c.setAttribute('r', 4); c.setAttribute('class', r.p.dataset.flow); layer.append(c);
+        dots.push({ c, r, t0: t });
+      }
+      dots = dots.filter((d) => {
+        const s = (t - d.t0) * .3; // 300 units per second
+        if (s > d.r.len) { d.c.remove(); return false; }
+        const pt = d.r.p.getPointAtLength(s);
+        d.c.setAttribute('cx', pt.x); d.c.setAttribute('cy', pt.y);
+        return true;
+      });
+      requestAnimationFrame(tick);
+    };
+    const start = () => { if (!running && live()) { running = true; requestAnimationFrame(tick); } };
+    steps?.addEventListener('ve:step', start);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(svg);
+  }
+
+  // Entrance: each block rises in once; numbers count up and bars grow as it arrives.
+  // Without JS, in print, or under reduced motion, everything shows its final state.
+  document.documentElement.classList.add('js-motion');
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target); e.target.classList.add('in');
+      for (const el of e.target.querySelectorAll('[data-count]')) {
+        const end = +el.dataset.count, dp = (el.dataset.count.split('.')[1] || '').length, t0 = performance.now();
+        const step = (t) => {
+          const k = Math.min(1, (t - t0) / 900);
+          el.textContent = (end * (1 - (1 - k) ** 3)).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    }
+  }, { rootMargin: '0px 0px -10% 0px' });
+  for (const el of document.querySelectorAll('main > *')) io.observe(el);
+}
+
+// reader replies (kit/reply.js, inlined before this); a page opened raw has none
+window.veReply?.page();
+
+// Last statement: kit/look.mjs reads this to tell that the whole script ran.
+document.documentElement.dataset.veKit = "ready";
+}
+</script>
+</body></html>

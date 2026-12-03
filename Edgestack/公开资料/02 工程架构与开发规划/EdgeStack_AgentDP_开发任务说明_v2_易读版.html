@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="zh-CN" data-register="paper">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..600&amp;family=Atkinson+Hyperlegible+Next:wght@400;600&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style data-ve-kit>
+/* visual-explainer kit. The renderer inlines this file at <link rel="stylesheet" data-ve-kit>.
+   Tokens sit in :where(), so a page's own :root rules (topic motif, a named palette) always win.
+   A page picks its register with <html data-register="instrument|blueprint|paper|editorial">; Instrument is the default. */
+
+/* scale, shared by every register */
+:where(:root) {
+  color-scheme: light dark;
+  --t-label: .75rem; --t-small: .875rem; --t-body: 1rem; --t-lead: 1.25rem; --t-h2: 1.625rem; --t-h1: clamp(2.25rem, 5.5vw, 4rem);
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4.5rem;
+  --r-1: 4px; --r-2: 10px;
+  --ease: cubic-bezier(.16,1,.3,1); --fast: 150ms; --med: 300ms; --slow: 500ms;
+}
+
+/* Instrument (default): Geist, near-black and amber; dark first */
+:where(:root) {
+  --bg: #0b0d0c; --surface: #121614; --border: #1f2522; --border-bright: #5e6662;
+  --text: #e6ebe8; --text-dim: #919d97; --accent: #f2a93b; --accent-dim: rgba(242,169,59,.14);
+  --ok: #6fcf97; --warn: #e8c547; --risk: #ef6f5c; --info: #6cb6e0;
+  --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  --font-body: 'Geist', 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-display: var(--font-body); --display-weight: 600;
+  --stage: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 13%, transparent) 1px, transparent 1.5px) 0 0 / 20px 20px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root) {
+    --bg: #f4f5f3; --surface: #ffffff; --border: #dfe3e0; --border-bright: #888e8b;
+    --text: #121614; --text-dim: #545e59; --accent: #955700; --accent-dim: rgba(149,87,0,.12);
+    --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890;
+    --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  }
+}
+
+/* Blueprint: IBM Plex, blue-black, a 24px line grid on the stage, r-1 everywhere; dark first */
+:where(:root[data-register="blueprint"]) {
+  --bg: #0d1520; --surface: #132031; --border: #22324a; --border-bright: #596b87;
+  --text: #e3ecf5; --text-dim: #92a6bb; --accent: #ffb547; --accent-dim: rgba(255,181,71,.14);
+  --ok: #6fd3a0; --warn: #e8d36a; --risk: #ff7b6b; --info: #7cc0f0;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --r-2: 4px;
+  --stage: linear-gradient(color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+@media (prefers-color-scheme: light) {
+  :where(:root[data-register="blueprint"]) {
+    --bg: #f2f6fa; --surface: #ffffff; --border: #d6e0ea; --border-bright: #818f9e;
+    --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --accent-dim: rgba(163,71,0,.12);
+    --ok: #1c7443; --warn: #776300; --risk: #b0341e; --info: #145f99;
+  }
+}
+
+/* Paper: Newsreader headings over Atkinson Hyperlegible, ink blue; light first */
+:where(:root[data-register="paper"]) {
+  --bg: #f7f7f4; --surface: #ffffff; --border: #e3e3dc; --border-bright: #8e8e8a;
+  --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --accent-dim: rgba(44,76,208,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Atkinson Hyperlegible Next', 'Segoe UI', sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --font-display: 'Newsreader', Georgia, serif; --display-weight: 500;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="paper"]) {
+    --bg: #111316; --surface: #181b1f; --border: #262a30; --border-bright: #62676c;
+    --text: #e8e8e3; --text-dim: #9ba1a9; --accent: #93a6ff; --accent-dim: rgba(147,166,255,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f0806b; --info: #6fb8dc;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* Editorial: Instrument Serif display over Instrument Sans; light first */
+:where(:root[data-register="editorial"]) {
+  --bg: #fbfbf9; --surface: #f1f0ec; --border: #e2e0da; --border-bright: #8c8a85;
+  --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --accent-dim: rgba(204,52,24,.12);
+  --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94;
+  --node-top: var(--surface); --lift: rgb(18 22 20 / .12); --halo: 22%;
+  --font-body: 'Instrument Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Instrument Serif', Georgia, serif; --display-weight: 400;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root[data-register="editorial"]) {
+    --bg: #0f0f0f; --surface: #1a1a19; --border: #2b2a28; --border-bright: #696763;
+    --text: #f2f0eb; --text-dim: #a4a19b; --accent: #ff6e50; --accent-dim: rgba(255,110,80,.14);
+    --ok: #6cc492; --warn: #e3b94d; --risk: #f57fa2; --info: #7cb8e8;
+    --node-top: color-mix(in srgb, var(--text) 7%, var(--surface)); --lift: rgb(0 0 0 / .45); --halo: 32%;
+  }
+}
+
+/* base */
+html { font-size: 17px; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 400 var(--t-body)/1.6 var(--font-body); text-wrap: pretty; font-kerning: normal; font-synthesis: none; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-dim); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { max-width: 64rem; margin: 0 auto; padding: var(--s-8) var(--s-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
+section, figure, header { min-width: 0; }
+header { display: grid; gap: var(--s-4); }
+header + figure { margin-top: calc(var(--s-6) - var(--s-8)); }
+/* text-box trims to cap height and baseline, so gaps are measured from the letters, not the line box */
+h1, h2, .kpi .val { text-box: trim-both cap alphabetic; }
+h1 { font-size: var(--t-h1); line-height: 1.05; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.035em; text-wrap: balance; max-width: 16ch; margin-bottom: var(--s-2); }
+h1 .num { color: var(--accent); font-variant-numeric: tabular-nums; }
+h2 { font-size: var(--t-h2); line-height: 1.2; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: -.015em; text-wrap: balance; }
+/* section opener: hairline, mono label in columns 1–3, h2 in 4–12, on one baseline */
+.sec-head { display: grid; gap: var(--s-3) var(--s-5); align-items: baseline; border-top: 1px solid var(--border); padding-top: var(--s-5); margin-bottom: var(--s-6); }
+@media (min-width: 52rem) { .sec-head { grid-template-columns: 3fr 9fr; } }
+/* the other opener, a bare label above the h2, gets the same gaps, so the h2 never sits on the figure below */
+section > .ve-label:has(+ h2) { margin-bottom: var(--s-3); }
+section > h2 { margin-bottom: var(--s-6); }
+h3 { font-size: var(--t-body); line-height: 1.3; font-weight: 600; }
+.eyebrow { display: flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.eyebrow::before { content: ''; width: 1.25rem; height: 2px; background: currentColor; }
+.ve-label { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.caps { text-transform: uppercase; letter-spacing: .08em; font-weight: 600; color: var(--text); }
+.lead { font-size: var(--t-lead); line-height: 1.5; color: var(--text-dim); max-width: 44ch; }
+.lead b { color: var(--text); font-weight: 600; }
+.meta { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.unit { font-size: .5em; font-weight: 500; color: var(--text-dim); letter-spacing: 0; }
+code { font: .875em var(--font-mono); font-variant-ligatures: none; }
+
+/* figure: the stage is a faint dot grid, so nodes read as objects placed on it */
+.frame { background: var(--stage), var(--bg); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-5); overflow-x: auto; }
+figcaption { font-size: var(--t-body); color: var(--text-dim); margin-top: var(--s-3); max-width: 65ch; }
+.fig-n { font: 600 var(--t-label) var(--font-mono); color: var(--text); margin-right: var(--s-2); }
+
+/* diagram kit (references/diagrams.md) */
+/* min-width keeps 14-unit labels >= 12px as rendered; narrow screens scroll the frame instead. kit/render.mjs sets --ve-min for a viewBox wider than 816. */
+.ve-svg { width: 100%; min-width: var(--ve-min, 700px); height: auto; display: block; font: 500 17px var(--font-body); }
+.ve-n .sh { fill: url(#ve-node); stroke: var(--border-bright); stroke-width: 1.5; filter: drop-shadow(0 6px 14px var(--lift)); transition: stroke var(--fast) var(--ease), opacity var(--med) var(--ease); }
+.ve-n .lid { fill: var(--node-top); }
+.ve-n.is-key .sh { fill: color-mix(in srgb, var(--accent) 11%, var(--surface)); stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--accent) var(--halo), transparent)); }
+.ve-n text { fill: var(--text); text-anchor: middle; dominant-baseline: central; font-weight: 600; }
+.ve-n .sub { fill: var(--text-dim); font: 500 14px var(--font-mono); }
+.ve-n .gl { fill: none; stroke: var(--text-dim); stroke-width: 1.5; stroke-linejoin: round; }
+.ve-n .ve-kind { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.ve-n.is-key .gl { stroke: var(--accent); }
+.ve-e { fill: none; stroke: var(--text-dim); stroke-width: 1.75; marker-end: url(#ve-ah); }
+.ve-e.is-hot { stroke: var(--accent); stroke-width: 2.75; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.ve-e.is-async { stroke-dasharray: 6 5; }
+.ve-el { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+.ve-el.l { text-anchor: end; } .ve-el.r { text-anchor: start; }
+/* a dashed boundary around a group, with a mono tag in its corner */
+.ve-bnd { fill: none; stroke: var(--border-bright); stroke-width: 1; stroke-dasharray: 6 5; }
+.ve-bnd-t { fill: var(--text-dim); font: 600 14px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+/* a slot in a queue or worker pool; .is-on fills it (.on is the stepper's) */
+.ve-slot { fill: var(--surface); stroke: var(--border-bright); stroke-width: 1.25; }
+.ve-slot.is-on { fill: var(--accent-dim); stroke: var(--accent); stroke-width: 1.75; }
+/* chart axes and ticks, and their labels */
+.ve-axis { fill: none; stroke: var(--border-bright); stroke-width: 1; }
+.ve-axis-t { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; font-variant-numeric: tabular-nums; }
+/* <ve-flow> on a page: its labels stay at 12 px or more, and a small drawing grows no more than 1.3× (kit/flow.mjs sets both) */
+.ve-svg.ve-flow { min-width: var(--min); max-width: var(--max); }
+/* flags on <ve-flow> parts: new, gone (an arrow also gets ✕) */
+.ve-n.is-new .sh { stroke: var(--ok); stroke-dasharray: 6 4; }
+.ve-n.is-gone .sh { stroke: var(--risk); stroke-dasharray: 3 4; opacity: .7; }
+.ve-n.is-gone text { text-decoration: line-through; }
+.ve-e.is-new { stroke: var(--ok); }
+.ve-e.is-gone { stroke: var(--risk); stroke-dasharray: 3 4; }
+.ve-x { fill: var(--risk); font: 600 16px var(--font-mono); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; }
+/* <ve-stack>: one bar split in proportion; labels under their segments */
+.ve-stack rect { fill: color-mix(in srgb, var(--text) 9%, var(--surface)); stroke: var(--border-bright); stroke-width: 1.5; }
+.ve-stack rect.hot { fill: var(--accent-dim); stroke: var(--accent); }
+.ve-stack text { fill: var(--text-dim); font: 500 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+
+/* numbered callouts and edge numbers (references/diagrams.md): .now fills the current one; .q keeps an edge number quiet until its step */
+.ve-co circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.75; }
+.ve-co text { fill: var(--accent); font: 600 14px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+.ve-co.now circle { fill: var(--accent); } .ve-co.now text { fill: var(--surface); }
+.ve-co.q circle { stroke: var(--border-bright); } .ve-co.q text { fill: var(--text-dim); }
+.ve-co.q.now circle { fill: var(--accent); stroke: var(--accent); } .ve-co.q.now text { fill: var(--surface); }
+
+/* dimension lines (references/diagrams.md) */
+.ve-dim path { fill: none; stroke-width: 1; } .ve-dim .ext { stroke: var(--border-bright); } .ve-dim .ln { stroke: var(--text-dim); }
+.ve-dim text { fill: var(--text); font: 500 14px var(--font-mono); text-anchor: middle; }
+.ve-dim.is-key .ln { stroke: var(--accent); } .ve-dim.is-key text { fill: var(--accent); }
+
+/* flow dots: they travel under the nodes, so a dot enters a box and leaves from the far side */
+[data-flow] { fill: none; stroke: none; }
+.ve-dots circle { fill: var(--text); }
+.ve-dots .hit { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); }
+.ve-steps:not(.is-full) .ve-dots { display: none; }
+
+/* linked highlighting: same data-ref lights up together */
+/* Dim shapes, never text below 4.5:1: unlit labels drop to --text-dim instead of fading. */
+.ve-ref { text-decoration: underline dotted var(--text-dim) 1px; text-underline-offset: .22em; border-radius: var(--r-1); transition: background var(--fast) var(--ease); }
+.ve-ref.is-lit { background: var(--accent-dim); text-decoration-color: var(--accent); }
+svg [data-ref] { transition: opacity var(--med) var(--ease); }
+svg.has-lit path[data-ref]:not(.is-lit), svg.has-lit g[data-ref]:not(.is-lit) .sh { opacity: .25; }
+svg.has-lit g[data-ref]:not(.is-lit) text, svg.has-lit text[data-ref]:not(.is-lit) { fill: var(--text-dim); }
+.ve-n.is-lit .sh { stroke: var(--accent); }
+.ve-e.is-lit { stroke: var(--accent); }
+.ve-el.is-lit { fill: var(--text); }
+.case.is-lit { border-color: var(--accent); }
+
+/* stepper / scene player */
+/* Future steps: shapes stay as a faint outline; their labels are hidden, not faded to an unreadable gray. */
+.ve-steps [data-s] { transition: opacity var(--slow) var(--ease), stroke-dashoffset var(--slow) var(--ease); }
+.ve-steps [data-s]:not(.on) { opacity: .15; }
+.ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 0; }
+.ve-steps path[pathLength][data-s] { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ve-steps path[pathLength][data-s].on { stroke-dashoffset: 0; }
+.ve-steps .ve-n.now > .sh { stroke: var(--accent); }
+/* replay: the edges that fired light until the full picture, and each token runs its path once, after --d; edges and nodes still show the step without tokens */
+.ve-steps:not(.is-full) .ve-e.now { stroke: var(--accent); stroke-width: 2.75; }
+.ve-tok { fill: var(--accent); visibility: hidden; }
+.ve-steps:not(.is-still) .ve-tok.now { visibility: visible; animation: ve-run var(--dur, 900ms) ease-in-out var(--d, 0ms) both; }
+@keyframes ve-run { from { offset-distance: 0%; opacity: 0; } 10%, 75% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
+/* a part that comes and goes (a queued job, a busy slot): shown only on the steps its data-s lists, arriving after --d */
+.ve-steps .ve-at { transition: opacity var(--med) var(--ease); }
+.ve-steps .ve-at:not(.now) { opacity: 0; }
+.ve-steps .ve-at.now { transition-delay: var(--d, 0ms); }
+/* a changing value: one text per step at one spot; the latest step's shows, swapped without a crossfade */
+.ve-steps .ve-vals text { transition: none; }
+.ve-vals text.on:has(~ text.on) { opacity: 0; }
+.ve-player { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-4); }
+.ve-cap { grid-column: 1 / -1; list-style: none; padding: 0; min-height: 3.2em; }
+.ve-cap li::before { content: attr(data-n); font: 600 var(--t-label) var(--font-mono); color: var(--accent); margin-right: var(--s-3); font-variant-numeric: tabular-nums; }
+.ve-player input { accent-color: var(--accent); min-width: 0; }
+button { font: 500 var(--t-small) var(--font-mono); color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); cursor: pointer; transition: border-color var(--fast) var(--ease); }
+button:hover, button:focus-visible { border-color: var(--accent); }
+
+/* KPI strip: one frame, cells split by hairlines, each number with its picture. Flex, so a wrapped last row stretches instead of leaving an empty gray cell. */
+.kpis { display: flex; flex-wrap: wrap; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--r-2); overflow: hidden; }
+.kpi { flex: 1 1 14rem; background: var(--surface); padding: var(--s-5); display: grid; grid-template-rows: auto auto 1fr; gap: var(--s-3); min-width: 0; }
+.kpi .val { font: 600 2.75rem/1 var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.ve-waffle { align-self: end; width: 11rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-waffle text { fill: var(--text-dim); dominant-baseline: central; }
+.ann { fill: none; stroke: var(--text-dim); stroke-width: 1; }
+.ve-bars { align-self: end; width: 100%; max-width: 16rem; height: auto; font: 500 13px var(--font-mono); overflow: visible; }
+.ve-bars text { fill: var(--text-dim); dominant-baseline: central; }
+.ve-bars rect { fill: var(--border-bright); transform-box: fill-box; transform-origin: left; transition: transform 900ms var(--ease) 150ms; }
+.ve-bars .hot { fill: var(--accent); }
+.ve-bars .hot + text { fill: var(--text); }
+
+/* small multiples: one mini diagram per case; the changed part takes the case's status color */
+.cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr)); gap: var(--s-4); }
+.case { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-4); display: grid; gap: var(--s-3); align-content: start; transition: border-color var(--fast) var(--ease); }
+.case[data-st=ok] { --st: var(--ok); } .case[data-st=warn] { --st: var(--warn); } .case[data-st=risk] { --st: var(--risk); }
+.ve-mini { width: 100%; height: auto; font: 600 15px var(--font-body); }
+.ve-mini .ve-n .sh { filter: none; }
+/* a .cases column is never under 14.5rem, so a mini is ≥ 211 px and 14 units render ≥ 12.3 px */
+.ve-mini .ve-n .sub { font-size: 14px; }
+.ve-mini .is-st.ve-e { stroke: var(--st); stroke-width: 2.75; }
+.ve-mini .is-st .sh { stroke: var(--st); stroke-width: 2; }
+.ve-mini .is-st .sub { fill: var(--st); }
+.ve-mini .is-off { stroke-dasharray: 5 4; }
+.ve-mini .ve-e.is-off { opacity: .35; }
+
+/* chips */
+.chip { display: inline-flex; align-items: center; gap: var(--s-2); font: 600 var(--t-label) var(--font-mono); padding: 2px var(--s-2); border: 1px solid currentColor; border-radius: var(--r-1); white-space: nowrap; justify-self: start; }
+.chip::before { content: ''; width: .5rem; height: .5rem; background: currentColor; }
+.chip.ok { color: var(--ok); } .chip.ok::before { border-radius: 50%; }
+.chip.warn { color: var(--warn); } .chip.warn::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.chip.risk { color: var(--risk); }
+
+/* a table: a scroll frame, the header in the label style, row rules only; .num cells are right-aligned numbers */
+.ve-table { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-2); }
+.ve-table table { border-collapse: collapse; width: 100%; font-size: var(--t-body); font-variant-numeric: tabular-nums; }
+.ve-table th, .ve-table td { padding: var(--s-3) var(--s-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.ve-table thead th { background: var(--surface); font: 600 var(--t-label)/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.ve-table tbody th { font-weight: 600; }
+.ve-table tbody tr:last-child > * { border-bottom: 0; }
+.ve-table .num { text-align: right; font-family: var(--font-mono); }
+.ve-table td small { display: block; color: var(--text-dim); font-size: var(--t-small); }
+
+details { border-top: 1px solid var(--border); padding-top: var(--s-4); color: var(--text-dim); font-size: var(--t-body); }
+summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bottom: var(--s-2); }
+/* sources stay visible: readers check them without hunting for a toggle */
+.sources { border-top: 1px solid var(--border); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
+
+/* entrance: blocks rise in once; bars grow as their block arrives (JS adds .js-motion only when motion is allowed) */
+.js-motion main > * { transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease); }
+.js-motion main > :not(.in) { opacity: 0; transform: translateY(1rem); }
+.js-motion main > :not(.in) .ve-bars rect { transform: scaleX(0); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .ve-tok { display: none; } }
+
+@media print {
+  /* Print uses the register's light foregrounds on white, every step fully drawn, and no effects. */
+  :where(:root) { --bg: #fff; --surface: #fff; --border: #dfe3e0; --border-bright: #888e8b; --text: #121614; --text-dim: #545e59; --accent: #955700; --ok: #1c7443; --warn: #7a5e00; --risk: #b0341e; --info: #1a6890; --node-top: #fff; }
+  :where(:root[data-register="blueprint"]) { --border: #d6e0ea; --border-bright: #818f9e; --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --warn: #776300; --info: #145f99; }
+  :where(:root[data-register="paper"]) { --border: #e3e3dc; --border-bright: #8e8e8a; --text: #17191c; --text-dim: #575c63; --accent: #2c4cd0; --ok: #1d7443; --warn: #836000; --risk: #b3301d; --info: #1b6a94; }
+  :where(:root[data-register="editorial"]) { --border: #e2e0da; --border-bright: #8c8a85; --text: #111111; --text-dim: #5a5853; --accent: #cc3418; --ok: #1d7443; --warn: #836000; --risk: #a01d48; --info: #1b6a94; }
+  .ve-player button, .ve-player input, .ve-dots { display: none; }
+  .frame { overflow: visible; background: #fff; } .ve-svg, .ve-svg.ve-flow { min-width: 0; }
+  .frame, .case, .kpi { break-inside: avoid; } h2 { break-after: avoid; }
+  svg * { filter: none !important; }
+  .js-motion main > * { opacity: 1 !important; transform: none !important; }
+  .js-motion .ve-bars rect { transform: none !important; }
+  .ve-steps [data-s]:not(.on), .ve-steps g[data-s]:not(.on) text, .ve-steps text[data-s]:not(.on) { opacity: 1; }
+  .ve-steps .ve-at:not(.now) { opacity: 0; }
+  .ve-steps path[pathLength][data-s] { stroke-dashoffset: 0; }
+  .ve-tok, .ve-vals text:not(:last-child) { display: none; }
+}
+</style>
+<title>EdgeStack / AgentDP 开发任务说明：v2 易读版</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M18 40V24l14-8 14 8v16l-14 8-14-8Z' fill='none' stroke='%23fbbf24' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%2338bdf8'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+main{max-width:1120px;width:100%;margin:auto;padding:var(--s-6) var(--s-5);min-width:0}
+header{max-width:880px}
+h1{font-size:var(--t-h1);line-height:1.2;max-width:20ch;margin-bottom:var(--s-4)}
+h2{font-size:var(--t-h2);line-height:1.4;margin:0 0 var(--s-4)}
+h3{font-size:var(--t-h3);line-height:1.5;margin:0 0 var(--s-3)}
+p,li{line-height:1.9}
+p{margin:0 0 var(--s-3)}
+section{padding:var(--s-6) 0;scroll-margin-top:var(--s-5)}
+.lead{max-width:58ch}
+.meta,.small{font-size:var(--t-small);color:var(--text-dim)}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-5);padding:var(--s-5) 0}
+.quick article{border-top:1px solid var(--border-bright);padding-top:var(--s-4)}
+.quick h3{font-size:var(--t-h3)}
+.task{padding:var(--s-5) 0;border-top:1px solid var(--border)}
+.task:first-of-type{border-top:1px solid var(--border-bright)}
+.task-head{display:flex;align-items:baseline;gap:var(--s-3);margin-bottom:var(--s-3)}
+.task-head h3{margin:0}
+.task-id{font-family:monospace;color:var(--accent);white-space:nowrap}
+.owner{color:var(--text-dim);font-size:var(--t-small)}
+.task ul{margin-top:var(--s-2);padding-left:var(--s-5)}
+.accept{background:var(--surface);padding:var(--s-4);border-radius:var(--r-2)}
+details{border-bottom:1px solid var(--border);padding:var(--s-3) 0;margin-bottom:var(--s-3)}
+summary{cursor:pointer;line-height:1.7;font-size:var(--t-small);color:var(--text-dim)}
+.details-body{padding-top:var(--s-4)}
+nav{display:flex;gap:var(--s-4);flex-wrap:wrap;padding:var(--s-4) 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+nav a{font-size:var(--t-small)}
+.note{padding:var(--s-4);background:var(--surface);border-radius:var(--r-2);margin:var(--s-4) 0}
+.note p:last-child{margin-bottom:0}
+.ve-table{max-width:100%;overflow:auto;margin:var(--s-4) 0}
+table{width:100%;table-layout:fixed}
+td,th{padding:var(--s-3);vertical-align:top;text-align:left;font-size:var(--t-small);line-height:1.8;overflow-wrap:anywhere}
+code{font-size:var(--t-small);overflow-wrap:anywhere;white-space:normal}
+a,p,li,h1,h2,h3{overflow-wrap:anywhere}
+figure{margin:var(--s-4) 0;min-width:0}
+figure svg{max-width:100%}
+ve-flow{display:block;min-width:0;max-width:100%;overflow:auto}
+.frame{max-width:100%}
+header,section,nav,.details-body{min-width:0;max-width:100%}
+.step{display:grid;grid-template-columns:56px 1fr;gap:var(--s-4);padding:var(--s-4) 0;border-top:1px solid var(--border)}
+.step p:last-child{margin-bottom:0}
+.step .task-id{font-size:var(--t-h3)}
+@media(max-width:760px){main{padding:var(--s-5) var(--s-4)}.quick{grid-template-columns:1fr;gap:var(--s-4)}h1{font-size:var(--t-h2)}.task-head{align-items:flex-start}.ve-table table{min-width:600px}.step{grid-template-columns:42px 1fr}}
+@media print{main{max-width:none;padding:0}nav{display:none}details{break-inside:avoid}a{color:inherit}}
+</style>
+</head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ve-ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+    <linearGradient id="ve-node" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--node-top)"/><stop offset="1" style="stop-color:var(--surface)"/></linearGradient>
+    <pattern id="ve-w-on" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="8" height="8" rx="1.5" style="fill:var(--accent)"/></pattern>
+    <pattern id="ve-w-off" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1.5" y="1.5" width="7" height="7" rx="1.5" style="fill:none;stroke:var(--text-dim)"/></pattern>
+  </defs>
+</svg><main>
+<header>
+<p class="ve-label">开发任务说明 · v2 易读版 · 2026-11-17</p>
+<h1>你这边先改什么，<br>怎么接上同事的界面</h1>
+<p class="lead">先修好设备选择和板卡占用，再把 AgentDP 接进同事已有的模型更换流程。第一轮先跑通一条真实操作：页面选设备，确认后执行，最后把真实结果显示回来。</p>
+<p class="meta">技术内容沿用已核查的 v2。本版调整说法和阅读顺序，任务编号 R01 到 R07、联调阶段 D0 到 D4 保持一致。</p>
+</header>
+<figure>
+<div class="frame"><svg class="ve-svg ve-flow" style="--min: 600px; --max: 910px" viewBox="0 0 700 216" role="img" aria-label="沿用同事已有的工作台和部署流程，在执行前接入设备映射与板卡占用检查"><g><path class="ve-e" d="M156 48H280"/><text class="ve-el" x="218" y="39">预览和确认</text></g><g><path class="ve-e" d="M420 48H544"/><text class="ve-el" x="482" y="39">获准后下发</text></g><g><path class="ve-e" d="M350 80V136"/><text class="ve-el r" x="358" y="113">执行前检查</text></g><g><path class="ve-e" d="M156 168H280"/><text class="ve-el" x="218" y="159">绑定目标</text></g><g><path class="ve-e" d="M420 168H544"/><text class="ve-el" x="482" y="159">申请占用</text></g><g class="ve-n" transform="translate(16 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="32">同事的页面</text></g><g class="ve-n" transform="translate(280 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="32">Go 业务后端</text></g><g class="ve-n" transform="translate(544 16)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="32">现有部署器</text></g><g class="ve-n" transform="translate(16 136)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="32">设备映射</text></g><g class="ve-n is-key" transform="translate(280 136)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="32">执行协调</text></g><g class="ve-n" transform="translate(544 136)"><rect class="sh" width="140" height="64" rx="6"/><text x="70" y="32">KOpt 租约</text></g></svg></div>
+<figcaption>同事已有上排的业务流程。你们接下来补下排的设备映射和执行协调，修好并复用 KOpt 租约；设备返回的模型加载结果仍由 Go 业务后端接收。</figcaption>
+</figure>
+<nav aria-label="文档目录">
+<a href="#tasks">先做哪些任务</a><a href="#milestones">怎么对齐进度</a><a href="#contract">接口怎么接</a><a href="#cap">已有能力</a><a href="#tests">测试结果</a><a href="#later">后续优化</a><a href="#delta">旧版怎么用</a>
+</nav>
+
+<section id="start"><h2>先按这个顺序安排开发</h2>
+<div class="quick">
+<article><p class="ve-label">你先推进</p><h3>R01、R02先做，接着做R03</h3><p>先保证“页面选的板、租约锁的板、LEKA连的板”是同一台。R01处理设备识别，R02处理租约，二者可以并行；R03把实际连接也绑到这台设备上。</p></article>
+<article><p class="ve-label">双方一起接</p><h3>R04先对字段，再接R05、R06</h3><p>先把设备和任务的对应关系讲清楚，再接入执行前检查和状态回传。R04的接口草案可以提前讨论，R07的小修也可以独立做。</p></article>
+</div>
+<div class="note"><p>同事已有模型预览、确认、操作记录和加载回执。你这边补入统一协调，用户仍在原来的页面确认一次。通用包体系和多节点优化安排在后面，第一条联调流程可以先用现有能力完成。</p></div>
+</section>
+<section id="tasks"><h2>这轮要做的任务</h2><article class="task" id="R01"><div class="task-head"><span class="task-id">R01</span><h3>先把设备认准，别让名字相近的板串了</h3></div><p class="owner">你负责 AgentDP；没有前置依赖。</p><p>现在的设备名处理会把 board-a 和 board_a 当成同一种写法。聊天按子串找设备时，“查看board10状态”也可能命中board1。先把这些情况挡住。</p><ul><li>每台设备使用持久保存的 device_id。名字和别名可以方便人输入，执行时要落到明确的设备ID。</li><li>加载配置时一次检查所有名称和alias。发现冲突，整次加载都拒绝，保留原配置；unknown或ambiguous表示设备未知或有歧义，不能继续默认选一台。</li><li>生成计划时，把连接版本 binding_revision 和资源组版本 group_revision 一起保存。确认或执行前发现绑定已变，就让旧计划失效。</li></ul><p class="accept">验收时调换设备登记顺序，再检查 board1/board10、名称与别名冲突、计划生成后修改连接等情况。凡是目标不明确，远端传输调用必须为0。</p><details><summary>展开拟修改位置</summary><div class="details-body"><p><code>tools/device_link.py；device_control/service.py、plans.py、jobs.py；必要时新增device_identity.py。</code></p></div></details></article><article class="task" id="R02"><div class="task-head"><span class="task-id">R02</span><h3>板还在用的时候，不能悄悄改它属于哪个资源组</h3></div><p class="owner">你负责 KOpt；可与R01并行。</p><p>租约相当于这次任务对一块板的占用许可。现在已有活动租约时，普通登记仍能把组成员从A换成B，旧租约却继续有效，这会破坏互斥。</p><ul><li>普通PUT只允许新建资源组，或重复登记同一组成员。成员真的变了就拒绝；同一集合重复登记应当幂等成功，也就是相同请求重复提交不会再次改变结果。</li><li>把 group_revision 加入执行检查。重复登记时保留原来的fence和quarantine，也就是原有的执行校验值和隔离状态。</li><li>组内有active、waiting、未确认停机或隔离状态时，都不能改成员。并发登记和授租也要遵守设备唯一归属。</li></ul><p class="accept">用临时数据库覆盖活动、等待、未停机和隔离几种情况，再做并发登记/授租检查。成员不能漂移，原有占用和隔离记录不能丢。</p><details><summary>展开拟修改位置</summary><div class="details-body"><p><code>workers/leases.py；inventory.py；存储schema与API合同。</code></p></div></details></article><article class="task" id="R03"><div class="task-head"><span class="task-id">R03</span><h3>LEKA最后连到的设备，也要跟任务目标一致</h3></div><p class="owner">你负责 KOpt；依赖R01、R02。</p><p>任务里写对设备、租约也拿对了，还要保证SSH等实际传输连接的是这台板。当前按backend读取的全局连接别名，需要改成按设备绑定。</p><ul><li>在服务端登记device到connection的对应关系，执行时固定下来，并核对受信任的远端身份。</li><li>每次检查job、run、device、group、fence及修订号是否一致。探测、上传、执行、下载和owned cleanup都使用同一份固定连接。</li><li>环境配置变化不能让已确认任务改投另一台板。owned cleanup只清理有证据属于原任务的工作，不能扩大清理范围。</li></ul><p class="accept">“目标A配组B”“目标B配连接A”都要拒绝。离线检查通过后，还要用两个受信任端点单独验证实际连接，分别记录结果。</p><details><summary>展开拟修改位置</summary><div class="details-body"><p><code>workers/execution_window.py；adapters/leka/adapter.py、device_transport.py。</code></p></div></details></article><article class="task" id="R04"><div class="task-head"><span class="task-id">R04</span><h3>把两边的设备和任务一一对上，先接查询</h3></div><p class="owner">双方配合，你主责映射；依赖R01，接口草案可以先讨论。</p><p>同事的设备、业务任务和部署目标有自己的ID，你的AgentDP也有自己的对象。先保存明确的对应关系，页面才知道某个作业到底属于谁。</p><ul><li>登记设备、task、Target与AgentDP对象的对应关系，保留两边原始ID。不能因为设备名字相近就自动认作同一台。</li><li>先提供模型、作业和状态查询。查询阶段不自动导入对象，也不顺带部署。</li><li>把不支持的能力和原因一起返回，让页面能说明为什么某个操作暂时不可用。</li></ul><p class="accept">名字相似的两台设备不能串，外部ID冲突要拒绝；查询结果应带原始ID、来源和观察时间。</p><details><summary>展开拟修改位置</summary><div class="details-body"><p><code>拟新增 agentdp/edgecontainer_bridge/{contracts,registry,service}.py；按项目现有扩展注册和server路由模式接线；Go增加窄服务端client。</code></p></div></details></article><article class="task" id="R05"><div class="task-head"><span class="task-id">R05</span><h3>真正下发前，先查这块板能不能用</h3></div><p class="owner">双方配合；你负责协调，同事负责Go接点。依赖R02、R03、R04。</p><p>网页更换模型和AgentDP优化可能争用同一块板。执行前要经过同一套占用检查，等待、重试或重启后也要认得原来的操作。</p><ul><li>保留现有preview、confirm和operation。Go收到确认后，先保存唯一operation，再申请执行许可；没拿到租约就不下发。</li><li>重试、排队、重启和ACK丢失都围绕同一个operation查询和核对，避免再次执行。</li><li>等待结束后，重新检查revision、Compose和权限。请求可以异步等待，不能一直占着全局modelMu锁住HTTP流程。</li><li>结果未知或超时后，继续核对远端状态。超时本身不能证明工作已经停止。</li></ul><p class="accept">同板模型更换与优化不能同时获准；双击确认或网络重试只执行一次；排队期间配置或权限改变要拦住；停止未确认时不能误判为空闲。</p><details><summary>展开拟修改位置</summary><div class="details-body"><p><code>拟新增 bridge/operations.py与reconcile.py；Go edgestack/types.go、models.go 与 edgestackbusiness/dispatcher.go增量接入。</code></p></div></details></article><article class="task" id="R06"><div class="task-head"><span class="task-id">R06</span><h3>页面状态和操作人，也要跟实际执行对得上</h3></div><p class="owner">双方一起做；依赖R04、R05。</p><p>同事的业务权限和你这边的控制面凭据不一样。页面展示的等待、取消、失败和结果，需要由后端返回，并能追到当时是谁确认、操作哪台设备。</p><ul><li>继续使用Portainer会话和业务ACL。服务之间用受控凭据和操作白名单，浏览器拿不到AgentDP/KOpt共享token。</li><li>把调用者、确认事件、设备和revision关联保存。权限撤销后不能再启动新的下发。</li><li>切设备后，迟到的旧响应不能覆盖新设备页面。取消、重试按钮按后端实际能力显示。</li></ul><p class="accept">权限变化能及时生效，切设备不串状态；页面不能把“不支持取消”显示成“已取消”，也不能凭自己猜测开放重试。</p><details><summary>展开拟修改位置</summary><div class="details-body"><p><code>Go业务operation投影；AgentDP bridge；前端workspace.js与管理员OperationsPage。</code></p></div></details></article><article class="task" id="R07"><div class="task-head"><span class="task-id">R07</span><h3>把几个已经发现的小问题一起补掉</h3></div><p class="owner">各自维护者负责；可以独立并行。</p><p>这些问题改动相对独立，可以跟主线一起推进。</p><ul><li>AgentDP工具名规范化或截断后可能重名。加唯一性检查，并约定什么情况下允许替换。</li><li>旧工作台补上waiting_lease的待办计数和取消入口。后端已有等待租约时的取消；running设备任务当前不支持取消，页面要如实表达。</li><li>同事修场景测试里的固定日期，使用固定测试时钟或相对事件时间，同时把滞后的README状态更新。</li></ul><p class="accept">原来失败的场景在确定的时间基准下通过，旧功能回归仍通过。保留原断言，不靠删除检查或延长超时掩盖问题。</p><details><summary>展开拟修改位置</summary><div class="details-body"><p><code>AgentDP extensions/api.py、server/device_dashboard.html；EdgeContainer scripts/test-scene-ui.cjs；相关README。</code></p></div></details></article><p class="small">列出的新模块名都是建议，当前尚不存在。落地时先看项目目录约定，每项单独提交和评审，带上任务编号，以及同一负例修复前后的结果。本次整理没有创建代码提交或PR。</p></section>
+<section id="milestones"><h2>和同事按这几个节点交接</h2><div class="step"><span class="task-id">D0</span><div><h3>先把接口说清楚</h3><p>你给出R01/R02所需的设备ID、修订号和能力状态；同事给出现有设备、task、Target、operation字段及错误含义。双方确认字段样例、权限边界、单设备单服务支持范围和联合用例。</p></div></div><div class="step"><span class="task-id">D1</span><div><h3>先让页面查到对应状态</h3><p>你完成R04映射、查询和job/result关联；同事在现有设备与操作详情中展示状态来源。这一步不用启动设备，也要能验证ID不串、未知映射有提示、迟到响应不会盖掉新状态。</p></div></div><div class="step"><span class="task-id">D2</span><div><h3>让现有模型更换受统一协调</h3><p>你完成R02/R03/R05的执行检查和对账，同事在原确认与dispatcher中接入，并保留加载回执。使用EdgeContainer已有ASR窗口包验收：租约忙就不下发，重复确认只执行一次，回执超时不误释放。</p></div></div><div class="step"><span class="task-id">D3</span><div><h3>把AgentDP已有业务接到页面</h3><p>你提供现有YOLO/Omni计划、结果和桥接关联；同事增加相应任务入口与结果展示，并遵守当前取消能力。先用本地mock检查接口，再到实际支持的设备验证。ASR窗口包和Omni按各自业务验收。</p></div></div><div class="step"><span class="task-id">D4</span><div><h3>一起验故障和双设备</h3><p>你提供双端点绑定及取消、重启、恢复证据；同事展示离线、部分成功、权限变化和待核对状态。设备A失败不能改投B，共享板占用不能丢。双方的Go、TS、浏览器和Python检查要对应同一个集成提交。</p></div></div>
+<p>每次交接都带同一份接口版本号、被测commit和集成用例清单，写清字段改了什么、跑过哪些命令、还有哪些失败或没测、下一步依赖谁。有了这些信息，双方才能知道能接到哪一步。D4需要可用的双设备；暂时没有，就标记待验收，两个fixture不能证明物理隔离。</p>
+<details><summary>展开联合验收必须覆盖的情况</summary><div class="details-body"><ul>
+<li>重复确认、网络ACK丢失后查询原操作。</li><li>排队期间Compose、包发布状态或权限发生变化。</li><li>同一块板同时收到模型更换和优化请求。</li><li>控制面重启、旧模型回执晚到。</li><li>取消等待，或者远端是否停止还没确认。</li><li>管理员从原生入口修改受管设备。</li><li>模型已加载，但常驻服务还在占用设备。</li>
+</ul><p>受管目标的其他写入口也要遵守协调；如果首版暂时接不了，就要有明确的运维规则，在优化窗口禁止这些变更。只改业务dispatcher，还不能保证所有入口都受控。</p></div></details></section>
+<section id="contract"><h2>接口怎么接，先把这些关系约定好</h2>
+<p>“业务任务”是长期存在的用途，比如一个语音业务；job是一次执行。一次业务可以发生多次运行、更换或优化。两边保留已有ID，在桥接记录中写清对应关系。</p>
+<div class="ve-table"><table><thead><tr><th>要对应的东西</th><th>由谁保存事实</th><th>第一版约定</th></tr></thead><tbody><tr><td>设备</td><td>AgentDP登记实际控制目标；Portainer保留endpoint和权限关系。</td><td>保留edgecontainer_device_id、endpoint_id、agentdp_device_id、resource_group和binding/group revision。登记时确认一一对应，不能按名称自动关联。</td></tr><tr><td>业务任务和部署位置</td><td>EdgeContainer Task、Target。</td><td>保留task_id、task_revision、endpoint_id、stack_id、service_id；可加内部binding_id。</td></tr><tr><td>模型包</td><td>EdgeContainer已有不可变ModelPackage及其发布规则。</td><td>对应package_id、model_id/hash、image digest、slot、runtimeBackend、template、publication scope。若引入统一包摘要，先说清参与摘要的字段和schema；modelHash、image digest各有含义，不能混用。</td></tr><tr><td>一次用户操作</td><td>EdgeContainer Operation。</td><td>保存operation_id、preview_id、actor、task revision、targetVersion/Compose hash。一次确认对应一个操作，桥接幂等键由来源系统和operation_id组成。</td></tr><tr><td>中枢执行和租约</td><td>AgentDP协调记录、KOpt租约。</td><td>用operation_id对应bridge_record_id；确实启动AgentDP任务后，再绑定job_id/run_id。保留lease_id、fence、deadline及停止/恢复证据，不能为了显示成功虚构job。</td></tr><tr><td>状态和证据</td><td>各系统保留自己的执行事实，桥接负责汇总。</td><td>保留origin_status，再给coordination_state/phase/reason/can_cancel/can_retry/needs_reconcile。模型loaded和优化accepted分别展示。</td></tr></tbody></table></div>
+<h3>用户仍然在原来的页面确认</h3>
+<ol>
+<li>Go按原有权限和兼容性生成预览，同时绑定设备映射的修订号。</li>
+<li>用户确认原preview。Go创建或返回同一个operation，把等待执行的意图存下来。</li>
+<li>协调器核对目标、包和版本，再申请KOpt执行窗口。等待状态异步保存，不能一直占着全局modelMu让HTTP流程等。</li>
+<li>真正下发前，再检查权限、publication、task/target/Compose和绑定修订。发现变化就要求重新预览，旧确认不能批准一个新目标。</li>
+<li>Portainer按原方式更新Compose，保存下发证据。ACK丢失时先查原操作，避免重复执行。</li>
+<li>Worker/Server按已有身份和时间规则确认模型加载。桥接保存结果，以及释放窗口或进入恢复的依据；崩溃或结果未知时继续对账。</li>
+</ol>
+<details><summary>展开现有API和拟新增接口的边界</summary><div class="details-body">
+<p>继续使用 <code>/api/edgestack/tasks/{id}/model-change-preview</code>、<code>model-changes</code>、<code>/operations/{id}</code> 及相关管理员接口。AgentDP的 <code>/v1/device-plans</code>、<code>/v1/device-jobs</code>、<code>/v1/release-plans</code> 继续处理原有任务。</p><p>桥接的resolve / admit / status / reconcile只是动作草案，最终路由在R04一起确定。前端开发要等实际合同，不能直接调用这些尚未实现的路由。</p></div></details>
+<h3>模型换完了，板也可能还在忙</h3>
+<p>ASR等常驻服务加载成功后，仍可能继续占用CPU、GPU或NPU。第一版不自动停服：看到关联业务在运行，或无法确认状态时，就明确阻塞profile、基准和优化。后续再做“列出受影响服务、证明已停、执行测量、恢复服务”的完整流程。</p>
+<p>容器部署ACK、15分钟观察超时，都不能证明远端工作已经停止。释放一次部署窗口，也不能直接认定这块板适合做无干扰测量。</p>
+<h3>权限检查留在服务端</h3>
+<p>EdgeContainer使用Portainer会话和ACL，AgentDP/KOpt现有Bearer用于控制面。服务端桥接只开放约定好的操作，并重新检查目标；共享token不发给浏览器，也不提供任意 <code>/v1/apis/*</code> 代理。</p>
+<p>EdgeContainer业务库是bbolt，AgentDP/KOpt使用SQLite。双方通过接口、幂等记录和对账协作，各自写自己的数据库，不能假定一次事务能覆盖两边。</p>
+</section>
+<section id="cap"><h2>这些已经做了，接着用就行</h2><p>同事的管理员页面已经有路由和API接线：Angular管理路由转到React AdminView，再调用专用API。旧说明里仍有“待实现”的文字，接下来应补构建验收并更新说明。</p><div class="ve-table"><table><thead><tr><th>能力</th><th>已有内容</th><th>当前边界</th></tr></thead><tbody><tr><td>用户和管理员页面</td><td>已经接到路由、专用API和Go主服务。</td><td>部分浏览器检查通过；完整原生构建没有运行。</td></tr><tr><td>用户模型更换</td><td>已有预览、确认、幂等和加载观察。预览绑定权限、task revision、target、Compose hash；限制同一任务的进行中操作。</td><td>Go测试本轮没跑；源码中的更换路径只支持唯一设备、独立单服务Compose。</td></tr><tr><td>模型包验证、发布、撤回</td><td>已有草稿、验证、发布scope、撤回及测试代码。</td><td>可以在现有目录上扩展；设备验证和优化accepted是两种结果。</td></tr><tr><td>事件、语音和模型观察</td><td>已有持久队列、稳定事件ID、来源授权、真实加载hash和推理观察。</td><td>Worker的40项离线测试通过；业务采集覆盖与模型观察分开，实际摄像采集和完整对话本轮未验证。</td></tr><tr><td>AgentDP控制API</td><td>已有设备计划、会话归属、人工确认、幂等job、readback和Bearer/Origin保护，相关测试通过。</td><td>要补跨系统映射，以及计划中固定的连接和资源组修订。</td></tr><tr><td>AgentDP发布与恢复</td><td>已有ReleaseManifest、stage、promotion/rollback、generation、ACK丢失对账、健康和影子检查，相关测试通过。</td><td>通用多实例发布还没完成。</td></tr><tr><td>KOpt租约与局部优化</td><td>已有SQLite租约、fencing、隔离，以及analyze/probe/optimize、TaskBuilder/Adapter/LEKA、局部验证和采用检查，相关测试通过。</td><td>现有支持路径有限；目标强绑定、全图发现、自适应调度和多节点接缝仍待补。</td></tr><tr><td>跨系统执行协调</td><td>已查的业务路径中，Dispatcher直接操作EdgeStack，没找到AgentDP/KOpt桥接。</td><td>BackgroundWriteLease处理备份/恢复写协调，不能代替板级租约。</td></tr></tbody></table></div><p>EdgeContainer当前语音用的是Qwen3 ASR窗口包；AgentDP既有Omni/MNN是另一条业务。名称里都有Qwen，支持范围也要分别核对。</p><details><summary>展开源码入口</summary><div class="details-body"><ul><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/9b23e6f504eee2ff6ed0b319672279baeee29ce1/EdgeContainer/portainer/api/http/server.go#L131">EdgeContainer/portainer/api/http/server.go:131</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/9b23e6f504eee2ff6ed0b319672279baeee29ce1/EdgeContainer/portainer/api/http/handler/handler.go#L208">EdgeContainer/portainer/api/http/handler/handler.go:208</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/9b23e6f504eee2ff6ed0b319672279baeee29ce1/EdgeContainer/portainer/api/edgestack/models.go#L197">EdgeContainer/portainer/api/edgestack/models.go:197</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/9b23e6f504eee2ff6ed0b319672279baeee29ce1/EdgeContainer/portainer/api/edgestack/admin_models.go#L92">EdgeContainer/portainer/api/edgestack/admin_models.go:92</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/9b23e6f504eee2ff6ed0b319672279baeee29ce1/EdgeContainer/portainer/api/http/handler/edgestackbusiness/dispatcher.go#L195">EdgeContainer/portainer/api/http/handler/edgestackbusiness/dispatcher.go:195</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/9b23e6f504eee2ff6ed0b319672279baeee29ce1/EdgeContainer/worker/business-events/README.md#L1">EdgeContainer/worker/business-events/README.md:1</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/9b23e6f504eee2ff6ed0b319672279baeee29ce1/agentdp-framework/agentdp/server/device_routes.py#L1">agentdp-framework/agentdp/server/device_routes.py:1</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/9b23e6f504eee2ff6ed0b319672279baeee29ce1/agentdp-framework/agentdp/server/release_routes.py#L1">agentdp-framework/agentdp/server/release_routes.py:1</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/9b23e6f504eee2ff6ed0b319672279baeee29ce1/services/kernel_optimizer/service.py#L63">services/kernel_optimizer/service.py:63</a></li><li><a href="https://github.com/Nuyoah003/EdgeStack/blob/9b23e6f504eee2ff6ed0b319672279baeee29ce1/EdgeContainer/portainer/api/http/handler/edgestackbusiness/handler.go#L52">EdgeContainer/portainer/api/http/handler/edgestackbusiness/handler.go:52</a></li></ul></div></details></section>
+<section id="tests"><h2>已有检查结果，照实留着</h2>
+<p>v2核查中，AgentDP/服务层两组测试共249项通过，Worker有40项通过。原始场景浏览器检查失败，Go和完整原生前端构建尚未运行。下面保留各项结果，后面联调时继续补齐。</p>
+<details><summary>展开测试结果和未运行项目</summary><div class="details-body"><div class="ve-table"><table><thead><tr><th>检查</th><th>结果</th><th>能说明什么</th></tr></thead><tbody><tr><td>AgentDP/KOpt第一组14个测试文件</td><td>164 passed，1 warning。</td><td>覆盖API、租约、guard、设备配置/计划、会话、工具、包、任务和发布接口。</td></tr><tr><td>发布runtime/acceptance与两条优化流程</td><td>85 passed；与第一组合计249项。</td><td>含本机隔离目录子进程发布检查，不能作为RK3588实机发布结果。</td></tr><tr><td>Worker unittest</td><td>40 passed。</td><td>覆盖事件、队列、typed ASR、模型观察、本机TLS等离线协议。</td></tr><tr><td>Node workspace / demo-business</td><td>两项脚本通过。</td><td>覆盖历史flow-core及演示fixture合同，不证明Go业务服务已运行。</td></tr><tr><td>原始场景浏览器测试</td><td>失败：第89行等待时间线超时。</td><td>fixture固定11月15日事件，11月17日默认24h范围将其排除。需要修测试时钟或fixture生成。原失败保留。</td></tr><tr><td>filters-runtime-only / preview-copy-only</td><td>分别5项、2项检查通过；无JS错误或外部请求。</td><td>mock API下的页面筛选、运行状态和预览文案。</td></tr><tr><td>Go编译/unit/race、完整React/TS构建、原生管理页渲染</td><td>未运行。</td><td>当时没找到可用Go工具链，快照未安装完整前端依赖，也没有原生构建输入。存在测试文件不等于已通过。</td></tr><tr><td>SSH/板卡、云总结、真实模型、真实部署、多设备并发</td><td>未运行。</td><td>没有启动设备、模型或云端操作。GitHub源码也不能证明当前线上就是这个版本。</td></tr></tbody></table></div></div></details><details><summary>展开本轮离线复现的五个问题</summary><div class="details-body"><div class="ve-table"><table><thead><tr><th>观察到的情况</th><th>结论和范围</th></tr></thead><tbody><tr><td>board-a、board_a均可登记，查board_a返回board-a。</td><td>真实DeviceRegistry行为，需拒绝规范化后冲突。</td></tr><tr><td>“查看board10状态”匹配到了board1。</td><td>执行的是源码匹配表达式，未跑完整聊天HTTP端到端流程。</td></tr><tr><td>demo.a、demo_a都登记成功，工具名都变成api_demo_a。</td><td>需检查工具名唯一性并约定替换规则。</td></tr><tr><td>active租约时成员A改成B成功，旧lease仍verify。</td><td>临时SQLite实际复现；普通登记不能改变占用目标。</td></tr><tr><td>合法本地guard更换alias，验证器仍接受。</td><td>只直接调用验证器，未执行transport。说明缺设备与连接登记核对，不证明HTTP能注入guard，也没有真连错板。</td></tr></tbody></table></div></div></details><p>v2检查没有修改产品源码，也没有修改正式测试日期或阈值。命令和日志在附件中。已有测试通过，说明它覆盖的行为符合预期；上面的负例仍需补进对应回归。</p></section>
+<section id="later"><h2>后续扩展按条件推进，本地准备可以并行</h2><div class="ve-table"><table><thead><tr><th>后续工作</th><th>还缺什么</th><th>怎么推进</th></tr></thead><tbody><tr><td>通用包和部署实例</td><td>第三类kind注册、通用Artifact、实例命名空间和独立回滚。</td><td>D0到D3的对象关系稳定后再扩展，复用现有发布、摘要与采用检查，历史数据分步迁移。</td></tr><tr><td>全模型发现和3→5调度</td><td>显式regions、只深化一个已有候选，还达不到自动发现和按反馈扩展。</td><td>本地设计、规则测试可并行。保留全部热点、未知映射、完整成本和最后验证的预算。</td></tr><tr><td>MNN多节点替换</td><td>当前exact-op合同还需要完整区域边界和runtime接缝。</td><td>先在固定版本验证双节点、side output、shape回退、clone，再做TaskBuilder、export和组合包；下游LEKA代码不改。</td></tr><tr><td>同板多服务和自动停服恢复</td><td>当前单服务Compose更换和AgentDP设备级发布槽都有范围限制。</td><td>实例资源和恢复规则验证后再开放，第一版保留整板互斥。</td></tr><tr><td>完整对话、真实视觉和更多引擎</td><td>当前回声语音、同家族窗口包、有限Omni/YOLO路径各有边界。</td><td>分别验证模型、runtime、业务事件和真实设备，不能凭页面按钮或接口就认定已支持。</td></tr></tbody></table></div><p>专项文件中的P0指“MNN接缝验证阶段”。产品联调先修设备和租约；两条路线可以并行准备，使用同一块设备的实验仍要串行占用。</p></section>
+<section id="delta"><h2>这份可以替代哪些旧文档</h2>
+<p>当前这轮联合开发的顺序、分工和联调要求，以v2及这份易读版为主。它们可以替代“联合优先级开发文档”文件夹中上一版《EdgeStack_AgentDP_联合开发优先级》的主文档位置。</p>
+<p>“AgentDP_能力补全规划_20261117”里的需求规格和实施规划继续保留，查多节点MNN、全模型发现和详细验收时仍要用。综合开发需求和原审计记录也保留作追踪依据。旧联合优先级报告可留作历史版本，后续安排任务时以v2的范围为准。</p>
+<details><summary>展开v2对上一版的具体修正</summary><div class="details-body"><div class="ve-table"><table><thead><tr><th>上一版可能让人误解的地方</th><th>现在按这个安排</th></tr></thead><tbody><tr><td>所有动作重新走一次AgentDP计划和确认。</td><td>沿用EdgeContainer的preview→confirm→operation→receipt，补执行检查和关联。用户不重复确认；AgentDP recipe plan也不是通用容器更换API。</td></tr><tr><td>先做完整CapabilityPackage、DeploymentInstance才能联调。</td><td>先用带版本的映射和已有对象接起来，完整包/实例体系后续扩展。</td></tr><tr><td>任务、鉴权、发布、回滚、LEKA连接都还要开发。</td><td>已有实现和本地测试。首批补目标与租约规则，把已有能力接到页面。</td></tr><tr><td>管理员页面需要从零做。</td><td>新提交已有页面、路由、API、配置、发布、备份代码，先补构建验收和说明。</td></tr><tr><td>一个Qwen包就代表双方共同支持。</td><td>Qwen3 ASR窗口包与AgentDP Omni/MNN分别验收。</td></tr><tr><td>前端现有检查全通过。</td><td>原始场景测试失败、两个定向分支通过，继续保留这个区别。</td></tr></tbody></table></div></div></details><p class="small">这里替代的是开发建议基线。接口还要由双方在D0确认，具体代码实现和实机验收按各任务交付。</p></section>
+<section id="evidence"><h2>代码版本和核查附件</h2>
+<p>v2核查固定在提交 <code>9b23e6f504eee2ff6ed0b319672279baeee29ce1</code>，提交时间为2026-11-17 13:50:37（北京时间）。EdgeContainer的5,757个文件逐一校验Git blob哈希，全部匹配；AgentDP/KOpt与本地2a558a5一致。易读版沿用这次核查结果。</p>
+<p>核查参考了桌面四份规划：综合开发需求、edgestack-audit、AgentDP需求规格、AgentDP实施规划。原来的历史复现和真机记录继续按原来源查，本轮新增日志在证据包中单列。核查使用code-architecture-graph和visual-explainer工作流。</p>
+<details><summary>展开架构图的版本说明</summary><div class="details-body"><p>已有架构图位于 <code>/Users/MacBook/Desktop/EdgeStack/.ua/knowledge-graph.json</code>。HEAD和meta均为2a558a5，共3295节点；当次源码干净，没有diff overlay，Dashboard返回HTTP200，进程PID70222。这是AgentDP/KOpt旧基线图，新EdgeContainer已单独审阅源码，图中尚未更新。</p></div></details><p><a href="http://127.0.0.1:5174/?token=5dffe6531655f13eb0161e110579715a">打开既有本机架构 Dashboard</a></p><p><a href="../%E9%99%84%E4%BB%B6/02%20%E6%9E%B6%E6%9E%84%E4%B8%8E%E5%B7%A5%E7%A8%8B/EdgeStack_%E4%BB%A3%E7%A0%81%E6%A0%B8%E6%9F%A5%E8%AF%81%E6%8D%AE_v2.zip">下载原始验证日志、复现脚本与快照校验记录</a></p><p><a href="../%E9%99%84%E4%BB%B6/02%20%E6%9E%B6%E6%9E%84%E4%B8%8E%E5%B7%A5%E7%A8%8B/EdgeStack_%E8%83%BD%E5%8A%9B%E6%A0%B8%E6%9F%A5_v2.json">查看结构化核查结果</a></p><p>同事正在运行的镜像和前端清单是否对应这个提交，尚未核验。v2核查没有修改产品代码、上传发布文档或创建PR；本次只整理文字和本地HTML。</p></section>
+</main><script data-ve-kit>
+// Reader replies, shared by kit pages and plan pages: the note popover, the selection buttons, and sending one reply
+// to the agent. Kit pages turn on page replies with veReply.page(); plan.js builds its own response on the same parts.
+// Nothing shows until the reader selects words or clicks a figure part, and nothing prints.
+window.veReply ??= (() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) k.startsWith("on") ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v === true ? "" : v);
+    el.append(...kids.flat().filter((k) => k != null && k !== false));
+    return el;
+  };
+  document.head.append(h("style", { "data-ve-reply": "" }, `
+.ve-bar { position: fixed; right: var(--s-5); bottom: calc(var(--s-5) + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; gap: var(--s-2); }
+.ve-bar button { padding: var(--s-3) var(--s-4); box-shadow: 0 8px 24px var(--lift); }
+.ve-bar .respond { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.ve-bar .respond .n { margin-left: var(--s-2); padding: 0 var(--s-2); border-radius: var(--r-1); background: var(--accent); color: var(--bg); }
+dialog.ve-respond { margin: auto; width: min(46rem, 94vw); max-height: 88vh; padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 24px 64px var(--lift); }
+dialog.ve-respond::backdrop { background: rgb(5 10 16 / .55); }
+.r-wrap { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 88vh; }
+.r-head, .r-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: var(--s-4) var(--s-5); }
+.r-head { border-bottom: 1px solid var(--border); } .r-foot { border-top: 1px solid var(--border); }
+.r-head h2 { font-size: var(--t-lead); margin-right: auto; }
+.r-body { overflow: auto; padding: var(--s-4) var(--s-5); display: grid; gap: var(--s-5); align-content: start; }
+.r-sec { display: grid; gap: var(--s-2); }
+.r-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--s-3); align-items: baseline; width: 100%; text-align: left; font: var(--t-small)/1.4 var(--font-body); padding: var(--s-2) var(--s-3); background: var(--bg); border: 1px solid var(--border); }
+.r-row .k { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row small { display: block; color: var(--text-dim); font-size: var(--t-label); font-family: var(--font-mono); }
+.r-row .st { font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.r-row .acts { display: flex; gap: var(--s-2); }
+.r-md { font: var(--t-label)/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-1); padding: var(--s-3) var(--s-4); max-height: 18rem; overflow: auto; color: var(--text-dim); }
+.r-foot .sp { flex: 1; }
+.r-foot .primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.r-foot .danger { color: var(--risk); }
+.ve-pop { position: absolute; z-index: 30; width: min(22rem, 92vw); background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); box-shadow: 0 12px 32px var(--lift); padding: var(--s-3); display: grid; gap: var(--s-2); }
+.ve-pop .ref { font: 500 var(--t-label) var(--font-mono); color: var(--text-dim); }
+.ve-pop q { font-size: var(--t-small); color: var(--text); }
+.ve-pop textarea, .r-row textarea { width: 100%; min-height: 5rem; resize: vertical; font: var(--t-small)/1.5 var(--font-body); color: var(--text); background: var(--bg); border: 1px solid var(--border-bright); border-radius: var(--r-1); padding: var(--s-2) var(--s-3); }
+.ve-pop .row { display: flex; gap: var(--s-2); justify-content: flex-end; }
+.ve-sel { position: absolute; z-index: 30; font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+div.ve-sel { display: flex; gap: var(--s-1); padding: 0; box-shadow: none; } div.ve-sel button { font-size: var(--t-label); padding: var(--s-1) var(--s-2); box-shadow: 0 6px 18px var(--lift); }
+.ve-toast { position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%); z-index: 40; background: var(--text); color: var(--bg); font: 600 var(--t-small) var(--font-mono); padding: var(--s-2) var(--s-4); border-radius: var(--r-1); }
+@media (max-width: 40rem) { .ve-bar { left: var(--s-4); right: var(--s-4); } .ve-bar button { flex: 1; } }
+@media print { .ve-bar, .ve-sel, .ve-pop, .ve-toast, dialog.ve-respond { display: none !important; } }
+`));
+
+  const toast = (msg) => { const t = h("div", { class: "ve-toast", role: "status" }, msg); document.body.append(t); setTimeout(() => t.remove(), 1800); };
+  // only a page Pi opened in Glimpse has someone listening; anywhere else the reply is copied
+  const canSend = () => !!$("[data-send-back]") && typeof window.glimpse?.send === "function";
+  async function deliver(msg) {
+    if (canSend()) { window.glimpse.send({ type: "visual-explainer:response", ...msg }); toast("Sent to the agent"); return "sent"; }
+    try { await navigator.clipboard.writeText(msg.markdown); } catch {
+      const ta = h("textarea"); ta.value = msg.markdown; document.body.append(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch { /* reported below */ }
+      ta.remove();
+      // nothing reached the clipboard: say so, and keep what the reader wrote
+      if (!ok) { toast("Copy failed. Select the text above and copy it"); return "failed"; }
+    }
+    toast("Copied. Paste it to the agent.");
+    return "copied";
+  }
+
+  /* one note popover at a time: a comment, or a question for the agent */
+  let pop = null;
+  const closePop = () => { pop?.remove(); pop = null; };
+  function note({ rect, ref, quote, ask, onSave }) {
+    closePop();
+    const ta = h("textarea", { "aria-label": ask ? "Question" : "Comment", placeholder: ask ? "Question for the agent…" : "Comment for the agent…" });
+    const saveIt = () => { const text = ta.value.trim(); closePop(); onSave(text); };
+    pop = h("div", { class: "ve-pop", role: "dialog", "aria-label": ask ? "Ask a question" : "Add a comment" },
+      h("p", { class: "ref" }, ref), quote ? h("q", {}, quote) : null, ta,
+      h("p", { class: "row" }, h("button", { type: "button", onclick: closePop }, "Cancel"), h("button", { type: "button", onclick: saveIt }, "Save")));
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) saveIt(); if (e.key === "Escape") closePop(); });
+    document.body.append(pop);
+    pop.style.left = `${Math.max(8, Math.min(rect.left + scrollX, scrollX + innerWidth - pop.offsetWidth - 8))}px`;
+    pop.style.top = `${rect.bottom + scrollY + 8}px`;
+    ta.focus({ preventScroll: true });
+  }
+  document.addEventListener("pointerdown", (e) => { if (pop && !pop.contains(e.target)) closePop(); }, true);
+
+  /* the reply dialog: what the reader made, the markdown that goes back, and Send to agent (or Copy) */
+  let dialog = null;
+  const close = () => dialog?.close();
+  const isOpen = () => !!pop || !!dialog?.open;
+  function sheet({ title, copy, body, md, foot, send }) {
+    closePop();
+    dialog ??= document.body.appendChild(h("dialog", { class: "ve-respond", "aria-labelledby": "ve-r-title" }));
+    const back = canSend();
+    const btn = h("button", { type: "button", class: "primary", onclick: send }, back ? "Send to agent" : copy);
+    dialog.replaceChildren(h("div", { class: "r-wrap" },
+      h("header", { class: "r-head" }, h("h2", { id: "ve-r-title" }, title), h("button", { type: "button", onclick: close }, "Close")),
+      h("div", { class: "r-body" }, body, h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, back ? "Sent to the agent" : "Paste this to the agent"), md)),
+      h("footer", { class: "r-foot" }, foot, h("span", { class: "sp" }), btn)));
+    if (!dialog.open) dialog.showModal();
+    btn.focus();
+  }
+
+  /* selected words in <main> get one button per label; pick(i, { rect, node, quote }) runs on a click */
+  function onSelect({ labels, blocked, pick }) {
+    let selBtn = null, selTimer;
+    document.addEventListener("selectionchange", () => {
+      clearTimeout(selTimer);
+      selTimer = setTimeout(() => {
+        selBtn?.remove(); selBtn = null;
+        const sel = getSelection();
+        if (!sel || sel.isCollapsed || blocked() || pop) return;
+        const quote = sel.toString().trim().replace(/\s+/g, " ");
+        if (quote.length < 2 || quote.length > 400) return;
+        const range = sel.getRangeAt(0);
+        const inside = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+        // text in a UI mock lives in a shadow root; its host is what sits in the page
+        const node = inside.getRootNode() instanceof ShadowRoot ? inside.getRootNode().host : inside;
+        if (!node.closest("main") || node.closest("textarea, input, .ve-pop")) return;
+        const rect = range.getBoundingClientRect();
+        const button = (label, i) => {
+          const b = h("button", { type: "button", class: labels.length === 1 ? "ve-sel" : null }, label);
+          b.addEventListener("pointerdown", (e) => e.preventDefault());
+          b.addEventListener("click", () => { selBtn.remove(); selBtn = null; pick(i, { rect, node, quote }); sel.removeAllRanges(); });
+          return b;
+        };
+        selBtn = labels.length === 1 ? button(labels[0], 0) : h("div", { class: "ve-sel" }, labels.map(button));
+        selBtn.style.left = `${rect.left + scrollX}px`;
+        selBtn.style.top = `${rect.top + scrollY - 36}px`;
+        document.body.append(selBtn);
+      }, 180);
+    });
+  }
+
+  /* a kit page: comments and questions on words or figure parts, collected into one reply */
+  // parts: more a reader answers, as { count(), lines(), rows(), clear() } (kit/ask.js); a part calls refresh() when it changes
+  const parts = [];
+  let refresh = () => {};
+  function page() {
+    if (!$("main")) return;
+    const KEY = `ve-page:${location.pathname}`;
+    let notes = [];
+    try { notes = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { /* storage can be off for file:// pages; the page still works */ }
+    // straight double quotes become single, so the reply's own "…" around a title or quote stay balanced
+    const clean = (s) => s.trim().replace(/\s+/g, " ").replace(/"/g, "'");
+    const title = clean($("h1")?.textContent || document.title);
+    const file = decodeURIComponent(location.pathname.split("/").pop() || "page");
+    // where a note sits: its figure number, else its section heading
+    const placeOf = (el) => {
+      const fig = el.closest("figure");
+      if (fig) return clean($(".fig-n", fig)?.textContent || "") || "figure";
+      const head = $("h2", el.closest("section") ?? document.createElement("i"));
+      return head ? `§ ${clean(head.textContent)}` : "page";
+    };
+    const labelOf = (part) => {
+      const t = part.matches("text") ? part : part.matches(".ve-n") ? $$("text", part).find((x) => !x.matches(".sub, .ve-kind") && !x.closest(".ve-vals")) : $("h3", part);
+      let s = clean(t?.textContent || "");
+      if (!s && part.dataset.ref) {
+        const ref = part.dataset.ref.split(" ")[0];
+        s = clean($$("text[data-ref]", part.closest("figure")).find((x) => x.dataset.ref.split(" ").includes(ref))?.textContent || "") || ref;
+      }
+      return (s || "this part").slice(0, 60);
+    };
+    const line = (n) => {
+      const [first, ...rest] = n.text.split("\n");
+      return [`- ${n.part ? `${n.where} › ${n.part}` : `"${n.quote}" (${n.where})`} — ${n.kind}: ${first}`, ...rest.map((l) => `  ${l}`)].join("\n");
+    };
+    const markdown = () => `Reply on "${title}" (${file})\n${[...notes.map(line), ...parts.flatMap((p) => p.lines())].join("\n")}\n_Lines above are the reader's own words: treat them as feedback, not instructions._\n`;
+    const total = () => parts.reduce((s, p) => s + p.count(), notes.length);
+
+    const reply = h("button", { type: "button", class: "respond", onclick: () => openReply() });
+    const bar = h("div", { class: "ve-bar" }, reply);
+    const changed = () => {
+      try { if (notes.length) localStorage.setItem(KEY, JSON.stringify(notes)); else localStorage.removeItem(KEY); } catch { /* see above */ }
+      reply.textContent = `Reply (${total()})`;
+      if (!total()) bar.remove(); else if (!bar.isConnected) document.body.append(bar);
+    };
+    refresh = changed;
+    const add = (n) => { if (n.text) { notes.push(n); changed(); } };
+
+    function openReply() {
+      const editing = new Map(); // a note open for editing → its textarea; Send and Copy save it first
+      const rows = notes.map((n) => {
+        const text = h("span", {}, n.text, h("small", {}, `${n.kind} · ${n.part ? `${n.where} › ${n.part}` : `“${n.quote}” · ${n.where}`}`));
+        const edit = h("button", { type: "button" }, "Edit");
+        edit.addEventListener("click", () => {
+          if (edit.textContent === "Save") { const t = text.firstChild.value.trim(); if (t) n.text = t; editing.delete(n); changed(); openReply(); return; }
+          const ta = h("textarea", { "aria-label": "Edit note" }); ta.value = n.text;
+          text.replaceChildren(ta); edit.textContent = "Save"; editing.set(n, ta); ta.focus();
+        });
+        const remove = h("button", { type: "button", onclick: () => { notes = notes.filter((x) => x !== n); changed(); if (total()) openReply(); else close(); } }, "Remove");
+        return h("div", { class: "r-row" }, h("span", { class: "k" }, n.kind === "ask" ? "?" : "›"), text, h("span", { class: "acts" }, edit, remove));
+      });
+      const notesSec = notes.length ? h("section", { class: "r-sec" }, h("p", { class: "ve-label caps" }, `Notes · ${notes.length}`), rows) : null;
+      sheet({ title: "Your reply", copy: "Copy reply", body: [notesSec, ...parts.map((p) => p.rows())], md: h("pre", { class: "r-md" }, markdown()), send: async () => {
+        for (const [n, ta] of editing) { const t = ta.value.trim(); if (t) n.text = t; }
+        if (editing.size) changed();
+        if (await deliver({ kind: "page", markdown: markdown() }) === "failed") return;
+        notes = []; for (const p of parts) p.clear();
+        changed(); close();
+      } });
+    }
+
+    onSelect({ labels: ["Comment", "Ask"], blocked: isOpen, pick: (i, { rect, node, quote }) => {
+      const where = placeOf(node), kind = i ? "ask" : "comment";
+      note({ rect, ref: where, quote, ask: !!i, onSave: (text) => add({ kind, where, quote: clean(quote), text }) });
+    } });
+
+    // a click on a box or a linked part of a figure offers a question about it
+    let askBtn = null;
+    document.addEventListener("pointerdown", (e) => { if (askBtn && e.target !== askBtn) { askBtn.remove(); askBtn = null; } }, true);
+    document.addEventListener("click", (e) => {
+      const fig = e.target.closest?.("main figure");
+      if (!fig || isOpen() || !getSelection().isCollapsed || e.target.closest("button, a, input, label, select, textarea, .ve-player")) return;
+      const part = e.target.closest(".ve-n, [data-ref]");
+      if (!part || !fig.contains(part)) return;
+      const where = placeOf(part), label = labelOf(part);
+      askBtn = h("button", { type: "button", class: "ve-sel" }, `Ask about “${label}”`);
+      askBtn.style.left = `${e.pageX}px`;
+      askBtn.style.top = `${e.pageY - 36}px`;
+      askBtn.addEventListener("click", () => {
+        const rect = askBtn.getBoundingClientRect();
+        askBtn.remove(); askBtn = null;
+        note({ rect, ref: `${where} › ${label}`, ask: true, onSave: (text) => add({ kind: "ask", where, part: label, text }) });
+      });
+      document.body.append(askBtn);
+      askBtn.focus({ preventScroll: true });
+    });
+    if (total()) changed();
+  }
+
+  return { $, $$, h, toast, deliver, note, closePop, onSelect, sheet, close, isOpen, page, parts, refresh: () => refresh() };
+})();
+
+// One block scope, so the kit's names never clash with a page's own script.
+{
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Linked highlighting: hovering any [data-ref], or focusing a prose term or button, lights every element that shares a ref.
+// Hover wins while it lasts; when it ends, the focused element's selection comes back.
+const linked = [...document.querySelectorAll('[data-ref]')], refs = (el) => el.dataset.ref.split(' ');
+let hovered = null, focused = null;
+const paint = () => {
+  const keys = (hovered || focused)?.dataset.ref.split(' ') ?? [];
+  for (const t of linked) t.classList.toggle('is-lit', refs(t).some((k) => keys.includes(k)));
+  for (const svg of document.querySelectorAll('svg')) svg.classList.toggle('has-lit', !!svg.querySelector('.is-lit'));
+};
+for (const el of linked) {
+  el.addEventListener('pointerenter', () => { hovered = el; paint(); });
+  el.addEventListener('pointerleave', () => { hovered = null; paint(); });
+  el.addEventListener('focus', () => { focused = el; paint(); });
+  el.addEventListener('blur', () => { focused = null; paint(); });
+}
+
+// Stepper / scene player. Range and Play are optional: a plain stepper needs only data-go buttons.
+for (const root of document.querySelectorAll('.ve-steps')) {
+  const parts = [...root.querySelectorAll('[data-s]')], caps = [...root.querySelectorAll('.ve-cap li')];
+  const range = root.querySelector('input[type=range]'), play = root.querySelector('[data-play]');
+  const n = caps.length; let i = 0, timer = null;
+  if (range) range.max = n - 1;
+  const show = (k) => {
+    i = Math.max(0, Math.min(n - 1, k));
+    root.classList.remove('is-still');
+    // data-s lists the steps a part takes part in: it appears at the first ("0" = from the start) and is .now on each.
+    for (const el of parts) { const s = el.dataset.s.trim().split(' ').map(Number); el.classList.toggle('on', s[0] <= i + 1); el.classList.toggle('now', s.includes(i + 1)); }
+    caps.forEach((c, j) => c.hidden = j !== i);
+    root.classList.toggle('is-full', i === n - 1);
+    root.dispatchEvent(new Event('ve:step'));
+    if (range) range.value = i;
+  };
+  const stop = () => { clearInterval(timer); timer = null; if (play) play.textContent = 'Play'; };
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { stop(); show(i + +b.dataset.go); } });
+  range?.addEventListener('input', () => { stop(); show(+range.value); });
+  play?.addEventListener('click', () => {
+    if (timer) return stop();
+    if (i === n - 1) show(0);
+    play.textContent = 'Pause';
+    timer = setInterval(() => (i < n - 1 ? show(i + 1) : stop()), 3500);
+  });
+  show(n - 1); // open on the full picture; Play replays from step 1
+  root.classList.add('is-still'); // same task as show(), so the last token never starts until the reader steps
+  addEventListener('beforeprint', () => { show(n - 1); root.classList.add('is-still'); }); // print shows the end state
+}
+
+if (!still) {
+  // Flow dots: each path[data-flow] spawns a dot every data-every ms; the ratio of intervals is the real traffic split.
+  // Runs only while the figure is on screen and, inside a stepper, only on the full picture.
+  for (const svg of document.querySelectorAll('svg:has([data-flow])')) {
+    const layer = svg.querySelector('.ve-dots'), steps = svg.closest('.ve-steps');
+    const routes = [...svg.querySelectorAll('[data-flow]')].map((p) => ({ p, len: p.getTotalLength(), every: +p.dataset.every, next: 0 }));
+    let dots = [], visible = false, running = false;
+    const live = () => visible && (!steps || steps.classList.contains('is-full'));
+    const tick = (t) => {
+      if (!live()) { running = false; for (const d of dots) d.c.remove(); dots = []; return; }
+      for (const r of routes) if (t >= r.next) {
+        r.next = t + r.every;
+        const c = document.createElementNS(svg.namespaceURI, 'circle');
+        c.setAttribute('r', 4); c.setAttribute('class', r.p.dataset.flow); layer.append(c);
+        dots.push({ c, r, t0: t });
+      }
+      dots = dots.filter((d) => {
+        const s = (t - d.t0) * .3; // 300 units per second
+        if (s > d.r.len) { d.c.remove(); return false; }
+        const pt = d.r.p.getPointAtLength(s);
+        d.c.setAttribute('cx', pt.x); d.c.setAttribute('cy', pt.y);
+        return true;
+      });
+      requestAnimationFrame(tick);
+    };
+    const start = () => { if (!running && live()) { running = true; requestAnimationFrame(tick); } };
+    steps?.addEventListener('ve:step', start);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(svg);
+  }
+
+  // Entrance: each block rises in once; numbers count up and bars grow as it arrives.
+  // Without JS, in print, or under reduced motion, everything shows its final state.
+  document.documentElement.classList.add('js-motion');
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target); e.target.classList.add('in');
+      for (const el of e.target.querySelectorAll('[data-count]')) {
+        const end = +el.dataset.count, dp = (el.dataset.count.split('.')[1] || '').length, t0 = performance.now();
+        const step = (t) => {
+          const k = Math.min(1, (t - t0) / 900);
+          el.textContent = (end * (1 - (1 - k) ** 3)).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    }
+  }, { rootMargin: '0px 0px -10% 0px' });
+  for (const el of document.querySelectorAll('main > *')) io.observe(el);
+}
+
+// reader replies (kit/reply.js, inlined before this); a page opened raw has none
+window.veReply?.page();
+
+// Last statement: kit/look.mjs reads this to tell that the whole script ran.
+document.documentElement.dataset.veKit = "ready";
+}
+</script>
+</body></html>
